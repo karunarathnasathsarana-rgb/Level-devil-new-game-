@@ -1,142 +1,633 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="si">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - HARD</title>
-<link rel="manifest" href="manifest.json">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:#000;overflow:hidden;font-family:Arial,sans-serif;touch-action:none}
-#game{width:100vw;height:100vh;display:block;position:fixed;inset:0}
-#topBar{position:fixed;top:0;left:0;right:0;z-index:40;background:#0f1f16;padding:8px 10px;display:flex;gap:6px;align-items:center;color:#fff}
-#topBar .logo{font-weight:900;font-size:14px;line-height:1.1}
-.pill{background:#000;padding:5px 10px;border-radius:20px;font-size:12px}
-.pillBtn{background:#2a5a3a;border:none;color:#fff;padding:6px 9px;border-radius:8px}
-.pillBtn.green{background:#c8c8a0;color:#000}
-#home{position:fixed;inset:0;z-index:30;background:#0f1f16;overflow-y:auto;padding:80px 14px 120px;text-align:center;color:#fff}
-.badge{display:inline-block;background:#c8c8a0;color:#000;padding:5px 14px;border-radius:20px;font-size:11px;font-weight:bold}
-#home h1{font-size:38px;color:#c8c8a0;margin:12px 0 6px;letter-spacing:2px}
-.stats{display:flex;gap:8px;justify-content:center;margin:14px 0}
-.stat{flex:1;background:#1e3a2b;border:1px solid #3a5a44;border-radius:12px;padding:10px 4px}
-.stat b{display:block;font-size:18px}.stat span{font-size:11px;color:#aaa}
-.bigBtn{width:100%;padding:15px;border:none;border-radius:14px;font-size:17px;font-weight:900;margin-bottom:10px}
-#playBtn2{background:#c8c8a0;color:#000}
-#levelBtn2{background:transparent;color:#fff;border:2px solid #c8c8a0}
-#restartBtn2{background:#e8a080;color:#000}
-.langBox{background:#1e3a2b;border:1px solid #3a5a44;border-radius:14px;padding:12px}
-.langRow{display:flex;gap:8px;margin-top:8px}.langRow button{flex:1;padding:10px;border-radius:10px;background:#0f1f16;color:#fff;border:1px solid #555}.langRow button.active{background:#c8c8a0;color:#000;font-weight:bold}
-#hud{position:fixed;top:52px;left:0;right:0;display:none;justify-content:space-between;padding:0 10px;z-index:20;pointer-events:none;color:#fff}
-#hud span{background:rgba(0,0,0,.6);padding:6px 11px;border-radius:20px;font-size:13px}
-#controls{position:fixed;bottom:14px;left:0;right:0;display:none;justify-content:space-between;padding:0 14px;z-index:20}
-.btn{width:68px;height:68px;border-radius:14px;background:rgba(0,0,0,.4);border:2px solid #c8c8a0;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center}
-#jump{width:150px;font-size:14px;font-weight:bold}
-#soundBtn{position:fixed;top:52px;left:10px;z-index:41;background:#c8c8a0;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;color:#000}
-#levelSelect{position:fixed;inset:0;background:#0f1f16;z-index:50;overflow-y:auto;padding:80px 16px 20px;display:none;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.lv{background:#1e3a2b;padding:16px 0;text-align:center;border-radius:12px;border:2px solid #555;font-weight:bold}.lv.locked{opacity:.3}.lv.boss{background:#e8a080;color:#000}.lv.current{border-color:#c8c8a0}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141824" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Level Devil - 2D Trap Game</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0d1018;
+      color: #f4f6fb;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #hud {
+      width: min(96vw, 900px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: #171c2b;
+      border: 1px solid #2b334d;
+      border-radius: 10px 10px 0 0;
+    }
+    #hud button {
+      background: #2b334d;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #hud button:active { background: #ff4d4d; }
+    #game-wrap {
+      position: relative;
+      width: min(96vw, 900px);
+      aspect-ratio: 16 / 9;
+      background: #141824;
+      border: 1px solid #2b334d;
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 13, 20, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 16px;
+    }
+    #overlay.hidden { display: none; }
+    #overlay h1 { margin: 0; font-size: clamp(22px, 5vw, 38px); color: #ff4d4d; }
+    #overlay p { margin: 0; max-width: 520px; color: #cbd5e1; font-size: 13px; }
+    #level-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+    .lvl-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      border: 2px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+    .lvl-btn.unlocked {
+      border-color: #ff4d4d;
+      background: #2b1920;
+    }
+    .lvl-btn.unlocked:active { transform: scale(0.95); background: #ff4d4d; }
+    .lvl-btn.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .lvl-btn span.sub { font-size: 11px; margin-top: 2px; }
+    button.btn {
+      background: #ff4d4d;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn:active { transform: scale(0.97); }
+    button.btn-sec {
+      background: transparent;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #touch-controls {
+      display: none;
+      width: min(96vw, 900px);
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 12px;
+    }
+    .touch-group { display: flex; gap: 10px; }
+    .tbtn {
+      width: 64px;
+      height: 56px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .tbtn:active { background: #ff4d4d; }
+    @media (hover: none) and (pointer: coarse) {
+      #touch-controls { display: flex; }
+    }
+  </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="topBar"><div class="logo">👹 LEVEL DEVIL <span style="color:#ff5555;font-size:10px">HARD</span><br><span style="font-size:10px;font-weight:400;color:#c8c8a0"><span data-t="levels50">50 Levels</span></span></div><div style="margin-left:auto;display:flex;gap:5px"><span class="pill">🕐 <span id="timeTxt">00:00</span></span><span class="pill">💀 <b id="deathTxt2">0</b></span><span class="pill">🏠 <b id="coinTxt2">1/50</b></span><button class="pillBtn" onclick="showLevels()">☰</button><button class="pillBtn green" onclick="goHome()">🏠</button></div></div>
-<button id="soundBtn" onclick="toggleSound()">🔊 <span data-t="soundOn">Sound ON</span></button>
-<div id="home"><div class="badge">💀 <span data-t="badge">50 HARD TROLL LEVELS</span></div><h1>LEVEL DEVIL</h1><p style="color:#c8c8a0;font-size:13px" data-t="desc">Nothing is safe! Spikes pop up, floors collapse, portals teleport.</p><div class="stats"><div class="stat"><span data-t="level">Level</span><b id="statLevel">1 / 50</b></div><div class="stat"><span data-t="deaths">Deaths</span><b id="statDeath">0</b></div><div class="stat"><span data-t="cleared">Cleared</span><b id="statClear" style="color:#c8c8a0">0/50</b></div></div><button class="bigBtn" id="playBtn2" onclick="startGame()">▶ <span data-t="play">Play</span></button><button class="bigBtn" id="levelBtn2" onclick="showLevels()">🗺️ <span data-t="levelBtn">Level</span></button><button class="bigBtn" id="restartBtn2" onclick="restartGame()">🔄 <span data-t="restart">Restart</span></button><div class="langBox"><span data-t="language">🌐 Language</span><div class="langRow"><button onclick="setLang('si',this)">සිංහල</button><button class="active" onclick="setLang('en',this)">English</button><button onclick="setLang('sing',this)">Singlish</button></div></div><p style="color:#ff8888;font-size:11px;margin-top:12px" data-t="tip">⚠️ HARD MODE! One mistake = Dead!</p></div>
-<div id="hud"><span id="lvlTxt">LEVEL 1</span><span>💀 <b id="deathTxt">0</b></span><span>⭐ <b id="coinTxt">0</b></span></div>
-<div id="controls"><div style="display:flex;gap:10px"><div class="btn" id="left">◀</div><div class="btn" id="right">▶</div></div><div class="btn" id="jump"><span data-t="jump">JUMP ▲</span></div></div>
-<div id="levelSelect"><h1 style="text-align:center;color:#c8c8a0" data-t="levelSelect">LEVEL SELECT</h1><div class="grid" id="grid"></div><p style="text-align:center;margin-top:15px;color:#aaa" onclick="hideLevels()" data-t="close">Tap to Close ✕</p></div>
-<script>
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}addEventListener('resize',resize);resize();
-let curLang = localStorage.getItem('ld_lang') || 'en';
-const LANGS = {
-en:{levels50:"50 Levels",soundOn:"Sound ON",soundOff:"Sound OFF",badge:"50 HARD TROLL LEVELS",desc:"Nothing is safe! Spikes pop up, floors collapse, portals teleport.",level:"Level",deaths:"Deaths",cleared:"Cleared",play:"Play",levelBtn:"Level",restart:"Restart",language:"🌐 Language",tip:"⚠️ HARD MODE! One mistake = Dead!",jump:"JUMP ▲",levelSelect:"LEVEL SELECT",close:"Tap to Close ✕",locked:"Locked! Pass previous level!",clear:"CLEAR! LEVEL",unlocked:"UNLOCKED!",beat:"YOU BEAT ALL 50! LEGEND!",levelWord:"LEVEL"},
-si:{levels50:"ලෙවල් 50",soundOn:"ශබ්දය ON",soundOff:"ශබ්දය OFF",badge:"අමාරු ට්‍රෝල් ලෙවල් 50",desc:"කිසිදෙයක් ආරක්ෂිත නෑ! කටු එනවා, බිම කඩන් වැටෙනවා, පෝර්ටල් වලින් මාරු වෙනවා.",level:"ලෙවල්",deaths:"මරණ",cleared:"ජය ගත්",play:"සෙල්ලම් කරන්න",levelBtn:"ලෙවල්",restart:"ආයෙම පටන් ගන්න",language:"🌐 භාෂාව",tip:"⚠️ අමාරුයි! එක වරදක් = මැරෙනවා!",jump:"පනින්න ▲",levelSelect:"ලෙවල් තෝරන්න",close:"වහන්න තට්ටු කරන්න ✕",locked:"ලොක් වෙලා! කලින් ලෙවල් එක පාස් කරන්න!",clear:"ජයයි! ලෙවල්",unlocked:"අන්ලොක් වුණා!",beat:"ලෙවල් 50ම ජය ගත්තා! ඔයා ලෙජන්ඩ්!",levelWord:"ලෙවල්"},
-sing:{levels50:"Level 50",soundOn:"Sound ON",soundOff:"Sound OFF",badge:"AMARU TROLL LEVEL 50",desc:"Mokuth safe na bn! Katu enawa, bim kadenawa, portal walin maru wenawa!",level:"Level",deaths:"Marunu",cleared:"Pass Karapu",play:"Sellam Karamu",levelBtn:"Level",restart:"Aye Patan Ganna",language:"🌐 Language",tip:"⚠️ AMARU! Ekak waradunoth marenawa!",jump:"PANINNA ▲",levelSelect:"LEVEL THORANNA",close:"Wahanna Tap Karanna ✕",locked:"Lock Wela! Kalin eka pass karanna!",clear:"CLEAR! LEVEL",unlocked:"UNLOCK Wuna!",beat:"LEVEL 50ma Gahala Iwarai! Oya Legend!",levelWord:"LEVEL"}
-};
-function applyLang(){document.querySelectorAll('[data-t]').forEach(el=>{let k=el.getAttribute('data-t');if(LANGS[curLang][k])el.textContent=LANGS[curLang][k]});document.getElementById('soundBtn').innerHTML=(musicOn?'🔊 ':'🔇 ')+'<span data-t="'+(musicOn?'soundOn':'soundOff')+'">'+LANGS[curLang][musicOn?'soundOn':'soundOff']+'</span>';document.getElementById('lvlTxt').textContent=LANGS[curLang].levelWord+' '+cur;document.querySelectorAll('.langRow button').forEach((b,i)=>{b.classList.remove('active');if((curLang=='si'&&i==0)||(curLang=='en'&&i==1)||(curLang=='sing'&&i==2))b.classList.add('active')})}
-function setLang(l,btn){curLang=l;localStorage.setItem('ld_lang',l);applyLang();sClick();}
-let audioCtx=null, musicOn=true, musicTimer=null;
-function initAudio(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}
-function beep(freq,dur,type='square',vol=0.15,delay=0){if(!musicOn||!audioCtx)return;setTimeout(()=>{try{let o=audioCtx.createOscillator();let g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);}catch(e){}},delay);}
-function homeRing(){initAudio();beep(880,0.3,'sine',0.22);beep(1100,0.3,'sine',0.22,300);beep(880,0.4,'sine',0.22,600);beep(1320,0.5,'sine',0.22,900);}
-function sJump(){beep(500,0.12,'square',0.08);beep(800,0.1,'square',0.08,60);}
-function sDie(){beep(300,0.2,'sawtooth',0.15);beep(150,0.3,'sawtooth',0.15,100);}
-function sWin(){beep(523,0.15,'sine',0.2);beep(659,0.15,'sine',0.2,150);beep(784,0.35,'sine',0.2,300);}
-function sCoin(){beep(1200,0.1,'sine',0.15);beep(1600,0.15,'sine',0.15,80);}
-function sClick(){beep(700,0.08,'square',0.1);}
-function sFall(){beep(200,0.3,'sawtooth',0.08);}
-function sTroll(){beep(900,0.1,'square',0.12);beep(600,0.15,'square',0.12,100);}
-function startMusic(){initAudio();if(musicTimer)return;let notes=[262,330,392,523,392,330];let i=0;musicTimer=setInterval(()=>{if(!musicOn||!playing)return;beep(notes[i%notes.length],0.18,'triangle',0.05);i++;},350);}
-function toggleSound(){musicOn=!musicOn;applyLang();if(musicOn){initAudio();sClick();}}
-document.addEventListener('click',()=>{initAudio();},{once:true});
-let cur=1,deaths=0,coins=0,playing=false,startTime=Date.now();
-let unlocked=parseInt(localStorage.getItem('ld_unlocked')||'1');if(unlocked<1)unlocked=1;
-let cleared=parseInt(localStorage.getItem('ld_cleared')||'0');
-let keys={},player={x:60,y:100,w:14,h:22,vx:0,vy:0,ground:false,dead:false,flip:1};
-let level=null,shake=0,gravity=1;
-function L(bg,pc,plat,spikes=[],grinders=[],coinsArr=[],doorX=720,doorY=430,trolls=[]){return {bg,pc,plat,spikes,grinders,coins:coinsArr,doorX,doorY,trolls,fallBlocks:[]}}
-function P(x,y,w,h,type='solid'){return {x,y,w,h,type,falling:false,origY:y,shakeT:0,vanish:false}}
-const BG='#1E3A2B', PC='#C8C8A0';
-// HARD LEVELS - podi platform, loku gap, vegayen saw, troll godak
-const LEVELS=[
-L(BG,PC,[P(0,520,800,80),P(180,430,90,18,'dotted'),P(420,360,90,18,'dotted')]),
-L(BG,PC,[P(0,520,800,80),P(280,430,80,18,'dotted')],[],[],[],720,430,[{x:300,type:'spikePop',done:false,data:{sx:380,[STRIPPED]
-L(BG,PC,[P(0,520,800,80),P(220,430,80,18,'dotted'),P(460,350,80,18,'dotted')],[],[],[],720,430,[{x:320,type:'vanish',done:false,data:{vx:300,[STRIPPED]
-L(BG,PC,[P(0,520,800,80),P(320,430,70,18,'dotted')],[],[],[],720,430,[{x:250,type:'doorRun',done:false,data:{}}]),
-L(BG,PC,[P(0,520,250,80),P(550,520,250,80)],[],[{x:400,y:500,r:28,dx:3.2,dy:0,range:100}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:250,y:500,r:22,dx:3.5,dy:0,range:150},{x:550,y:500,r:22,dx:-3.5,dy:0,range:150}],[],720,430,[{x:350,type:'blockFall',done:false,data:{bx:400}}]),
-L(BG,PC,[P(0,520,180,80),P(220,470,80,16,'falling'),P(330,470,80,16,'falling'),P(440,470,80,16,'falling'),P(550,470,80,16,'falling'),P(660,520,140,80)]),
-L(BG,PC,[P(0,520,800,80),P(100,430,140,20),P(560,430,140,20),P(330,340,140,20)],[],[{x:400,y:430,r:24,dx:3,dy:0,range:120}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[],720,430,[{x:400,type:'spikePop',done:false,data:{sx:200,[STRIPPED]
-L(BG,PC,[P(0,520,800,80),P(120,430,90,20,'dotted'),P(600,430,90,20,'dotted'),P(360,330,90,20,'dotted')],[],[],[],720,430,[{x:300,type:'platformMove',done:false,data:{px:360}}]),
-L(BG,PC,[P(0,520,220,80),P(580,520,220,80)],[],[],[],720,430,[{x:280,type:'blockFall',done:false,data:{bx:350}},[STRIPPED]
-L(BG,PC,[P(0,520,800,80)],[],[{x:300,y:500,r:22,dx:3.5,dy:0,range:120},{x:500,y:500,r:22,dx:-3.5,dy:0,range:120}]),
-L(BG,PC,[P(0,520,180,80),P(220,470,80,16,'falling'),P(330,470,80,16,'falling'),P(440,470,80,16,'falling'),P(550,520,250,80)],[],[{x:400,y:500,r:24,dx:3,dy:0,range:100}]),
-L(BG,PC,[P(0,520,800,80),P(220,430,80,20,'dotted'),P(500,330,80,20,'dotted')],[],[{x:450,y:450,r:26,dx:3.8,dy:0,range:160}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:180,y:500,r:24,dx:3.5,dy:0,range:140},{x:400,y:500,r:24,dx:-3.5,dy:0,range:140},{x:620,y:500,r:24,dx:3,dy:0,range:120}]),
-L(BG,PC,[P(0,520,250,80),P(550,520,250,80),P(350,430,80,20,'dotted')],[],[{x:400,y:470,r:30,dx:0,dy:3,range:140}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[],720,430,[{x:200,type:'spikePop',done:false,data:{sx:300,[STRIPPED]
-L(BG,PC,[P(0,520,180,80),P(300,460,80,20,'dotted'),P(500,430,80,20,'dotted'),P(660,520,140,80)],[],[{x:250,y:500,r:22,dx:3.5,dy:0,range:120}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:280,y:420,r:28,dx:3.8,dy:0,range:220}],[P(500,400,20,20)]),
-L(BG,PC,[P(0,520,800,80),P(280,430,80,20,'dotted')],[],[],[],720,430,[{x:400,type:'vanish',done:false,data:{vx:200,[STRIPPED]
-L(BG,PC,[P(0,520,150,80),P(220,520,80,80),P(380,520,80,80),P(540,520,260,80)],[],[],[],720,430,[{x:350,type:'blockFall',done:false,data:{bx:450}}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[P(450,400,20,20)],720,430,[{x:300,type:'doorRun',done:false,data:{}}]),
-L(BG,PC,[P(0,520,800,80),P(300,380,90,20,'dotted')],[],[{x:450,y:500,r:22,dx:3.5,dy:0,range:150}]),
-L(BG,PC,[P(0,520,220,80),P(580,520,220,80)],[],[{x:400,y:320,r:28,dx:0,dy:3.2,range:200}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:250,y:500,r:22,dx:4,dy:0,range:160}],[],720,430,[{x:350,type:'blockFall',done:false,data:{bx:600}}]),
-L(BG,PC,[P(0,520,220,80),P(350,450,80,20,'dotted'),P(550,520,250,80)],[],[],[],720,430,[{x:300,type:'spikePop',done:false,data:{sx:450,[STRIPPED]
-L(BG,PC,[P(0,520,120,80),P(160,470,70,16,'falling'),P(260,470,70,16,'falling'),P(360,470,70,16,'falling'),P(460,470,70,16,'falling'),P(560,470,70,16,'falling'),P(660,520,140,80)]),
-L(BG,PC,[P(0,520,800,80),P(150,430,70,20,'dotted'),P(350,330,70,20,'dotted'),P(550,430,70,20,'dotted')],[],[],[],720,430,[{x:300,type:'vanish',done:false,data:{vx:400,[STRIPPED]
-L(BG,PC,[P(0,520,180,80),P(300,430,80,20,'dotted'),P(500,520,300,80)],[],[{x:450,y:500,r:26,dx:3.8,dy:0,range:140}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[],720,430,[{x:300,type:'blockFall',done:false,data:{bx:400}},[STRIPPED]
-L(BG,PC,[P(0,520,800,80),P(220,430,80,20,'dotted')],[],[{x:400,y:450,r:30,dx:0,dy:3.2,range:150}]),
-L(BG,PC,[P(0,520,220,80),P(580,520,220,80)],[],[{x:350,y:430,r:26,dx:3.5,dy:3.5,range:120}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:350,y:500,r:22,dx:4.2,dy:0,range:200}],[P(200,400,20,20),P(600,400,20,20)]),
-L(BG,PC,[P(0,520,180,80),P(300,460,70,20,'dotted'),P(450,360,70,20,'dotted'),P(600,520,200,80)],[],[],[],720,430,[{x:300,type:'blockFall',done:false,data:{bx:500}}]),
-L(BG,PC,[P(0,520,120,80),P(170,470,70,16,'falling'),P(260,470,70,16,'falling'),P(350,470,70,16,'falling'),P(440,470,70,16,'falling'),P(530,470,70,16,'falling'),P(620,520,180,80)],[],[],[],720,430,[{x:350,type:'spikePop',done:false,data:{sx:600,[STRIPPED]
-L(BG,PC,[P(0,520,800,80),P(220,430,80,20,'dotted'),P(520,330,80,20,'dotted')],[],[{x:400,y:500,r:22,dx:3.8,dy:0,range:160}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[],720,430,[{x:400,type:'flip',done:false,data:{}}]),
-L(BG,PC,[P(0,520,220,80),P(350,430,80,20,'dotted'),P(550,520,250,80)],[],[{x:300,y:500,r:26,dx:3.5,dy:0,range:140}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:220,y:500,r:24,dx:4,dy:0,range:180},{x:500,y:500,r:24,dx:-4,dy:0,range:180}]),
-L(BG,PC,[P(0,520,800,80),P(300,430,90,20,'dotted')],[],[],[],720,430,[{x:300,type:'vanish',done:false,data:{vx:450,[STRIPPED]
-L(BG,PC,[P(0,520,180,80),P(280,460,70,20,'dotted'),P(440,380,70,20,'dotted'),P(600,520,200,80)],[],[],[],720,430,[{x:300,type:'doorRun',done:false,data:{}}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:180,y:500,r:22,dx:4.2,dy:0,range:180},{x:450,y:500,r:22,dx:-4.2,dy:0,range:180}]),
-L(BG,PC,[P(0,520,800,80),P(220,430,80,20,'dotted'),P(520,430,80,20,'dotted')],[],[],[],720,430,[{x:350,type:'flip',done:false,data:{}}]),
-L(BG,PC,[P(0,520,220,80),P(580,520,220,80)],[],[{x:400,y:370,r:30,dx:0,dy:3.5,range:200}]),
-L(BG,PC,[P(0,520,800,80)],[],[],[],720,430,[{x:300,type:'spikePop',done:false,data:{sx:350,[STRIPPED]
-L(BG,PC,[P(0,520,180,80),P(300,450,70,20,'dotted'),P(480,360,70,20,'dotted'),P(650,520,150,80)],[],[],[],720,430,[{x:300,type:'blockFall',done:false,data:{bx:450}}]),
-L(BG,PC,[P(0,520,800,80)],[],[{x:180,y:500,r:24,dx:4.5,dy:0,range:180},{x:400,y:500,r:24,dx:-4.5,dy:0,range:180},{x:620,y:500,r:24,dx:4,dy:0,range:150}]),
-L(BG,PC,[P(0,520,120,80),P(160,470,70,16,'falling'),P(260,470,70,16,'falling'),P(360,470,70,16,'falling'),P(460,470,70,16,'falling'),P(560,470,70,16,'falling'),P(660,520,140,80)],[],[{x:450,y:370,r:28,dx:0,dy:3.5,range:150}]),
-L(BG,PC,[P(0,520,800,80),P(220,430,80,20,'dotted'),P(520,430,80,20,'dotted')],[],[],[P(400,300,20,20)],720,430,[{x:300,type:'spikePop',done:false,data:{sx:400,[STRIPPED]
-L(BG,PC,[P(0,520,120,80),P(230,470,70,20,'dotted'),P(380,400,70,20,'dotted'),P(530,330,70,20,'dotted'),P(680,520,120,80)],[],[],[P(300,350,20,20)],720,430,[{x:300,type:'blockFall',done:false,data:{bx:350}},[STRIPPED]
-];
-function updateStats(){document.getElementById('statLevel').textContent=cur+' / 50';document.getElementById('statDeath').textContent=deaths;document.getElementById('statClear').textContent=cleared+'/50';document.getElementById('deathTxt2').textContent=deaths;document.getElementById('coinTxt2').textContent=cur+'/50'}
-function startGame(){initAudio();sClick();startMusic();playing=true;document.getElementById('home').style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('controls').style.display='flex';loadLevel(cur)}
-function goHome(){playing=false;document.getElementById('home').style.display='block';document.getElementById('hud').style.display='none';document.getElementById('controls').style.display='none';updateStats();homeRing();}
-function restartGame(){deaths=0;cleared=0;unlocked=1;cur=1;localStorage.setItem('ld_unlocked','1');localStorage.setItem('ld_cleared','0');updateStats();startGame()}
-function loadLevel(n){if(n>unlocked){alert('🔒 '+LANGS[curLang].locked);return;}cur=n;level=JSON.parse(JSON.stringify(LEVELS[n-1]));gravity=1;player.flip=1;player.x=60;player.y=100;player.vx=0;player.vy=0;player.dead=false;document.getElementById('lvlTxt').textContent=LANGS[curLang].levelWord+' '+n;updateStats()}
-function unlockNext(){if(cur>=unlocked&&cur<50){unlocked=cur+1;localStorage.setItem('ld_unlocked',unlocked);cleared=Math.max(cleared,cur);localStorage.setItem('ld_cleared',cleared);sWin();alert(LANGS[curLang].clear+' '+cur+' '+LANGS[curLang].unlocked+'\n🔓 '+LANGS[curLang].levelWord+' '+unlocked)}else if(cur==50){sWin();alert(LANGS[curLang].beat)}}
-function showLevels(){let g=document.getElementById('grid');g.innerHTML='';for(let i=1;i<=50;i++){let d=document.createElement('div');d.className='lv'+(i>unlocked?' locked':'')+(i>=45?' boss':'')+(i==cur?' current':'');d.textContent=i>unlocked?'🔒 '+i:i;d.onclick=()=>{if(i<=unlocked){loadLevel(i);hideLevels();startGame()}else{alert('🔒 '+LANGS[curLang].locked)}};g.appendChild(d)}document.getElementById('levelSelect').style.display='block';sClick();}
-function hideLevels(){document.getElementById('levelSelect').style.display='none'}
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function bind(id,down,up){let el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();down()},{passive:false});el.addEventListener('touchend',e=>{e.preventDefault();up()});el.addEventList
+  <div id="hud">
+    <div id="lvlText">LEVEL 1 / 5</div>
+    <div id="deathsText">DEATHS: 0</div>
+    <button id="menuBtn" type="button">LEVELS</button>
+  </div>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+    <div id="overlay">
+      <h1 id="ovTitle">LEVEL DEVIL</h1>
+      <p id="ovDesc">Level එකක් pass වුණාම ඊළඟ Level එක unlock වෙනවා!</p>
+      <div id="level-grid"></div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn" id="startBtn">PLAY</button>
+        <button class="btn-sec" id="resetProgBtn" type="button">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+  <div id="touch-controls">
+    <div class="touch-group">
+      <button class="tbtn" id="btnLeft">◀</button>
+      <button class="tbtn" id="btnRight">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="tbtn" id="btnJump">▲</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const lvlText = document.getElementById('lvlText');
+    const deathsText = document.getElementById('deathsText');
+    const menuBtn = document.getElementById('menuBtn');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ovTitle');
+    const ovDesc = document.getElementById('ovDesc');
+    const levelGrid = document.getElementById('level-grid');
+    const startBtn = document.getElementById('startBtn');
+    const resetProgBtn = document.getElementById('resetProgBtn');
+
+    // Progress Save (localStorage)
+    const SAVE_KEY = 'level_devil_unlocked_level';
+    let unlockedUpTo = Number(localStorage.getItem(SAVE_KEY) || 0);
+    if (Number.isNaN(unlockedUpTo) || unlockedUpTo < 0) unlockedUpTo = 0;
+
+    // Simple Web Audio SFX
+    let audioCtx = null;
+    function beep(freq, dur, type = 'square', vol = 0.06) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = vol;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    const keys = { left: false, right: false, jump: false };
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!keys.jump) player.jumpBuffer = 0.12;
+        keys.jump = true;
+        e.preventDefault();
+      }
+      if (e.code === 'KeyR' && running) respawn(true);
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
+    });
+
+    function bindTouch(id, prop, isJump = false) {
+      const el = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        if (isJump && !keys[prop]) player.jumpBuffer = 0.12;
+        keys[prop] = true;
+      };
+      const up = (e) => { e.preventDefault(); keys[prop] = false; };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('pointerleave', up);
+    }
+    bindTouch('btnLeft', 'left');
+    bindTouch('btnRight', 'right');
+    bindTouch('btnJump', 'jump', true);
+
+    const GRAVITY = 1950;
+    const MOVE_SPEED = 310;
+    const JUMP_VEL = -680;
+
+    const LEVELS = [
+      {
+        spawn: { x: 70, y: 390 },
+        door: { x: 860, y: 380, w: 48, h: 70 },
+        hint: 'Level 1: පළමු spikes ටික fake වෙන්න පුළුවන්!',
+        platforms: [
+          { x: 0, y: 450, w: 960, h: 90 },
+          { x: 340, y: 360, w: 140, h: 24 }
+        ],
+        spikes: [
+          { x: 250, y: 426, w: 72, h: 24, fake: true, triggerX: 210 },
+          { x: 540, y: 426, w: 96, h: 24, fake: false }
+        ],
+        falling: [],
+        saws: []
+      },
+      {
+        spawn: { x: 60, y: 390 },
+        door: { x: 870, y: 260, w: 48, h: 70 },
+        hint: 'Level 2: උඩින් ගල් වැටෙනවා!',
+        platforms: [
+          { x: 0, y: 450, w: 420, h: 90 },
+          { x: 520, y: 450, w: 440, h: 90 },
+          { x: 680, y: 330, w: 260, h: 24 }
+        ],
+        spikes: [{ x: 580, y: 426, w: 72, h: 24 }],
+        falling: [
+          { x: 260, y: 120, w: 56, h: 36, vy: 0, triggered: false, triggerX: 180, resetY: 120 },
+          { x: 450, y: 100, w: 56, h: 36, vy: 0, triggered: false, triggerX: 360, resetY: 100 }
+        ],
+        saws: []
+      },
+      {
+        spawn: { x: 60, y: 390 },
+        door: { x: 880, y: 380, w: 48, h: 70 },
+        hint: 'Level 3: දොර ළඟට යනකොට පරිස්සම් වෙන්න!',
+        platforms: [
+          { x: 0, y: 450, w: 960, h: 90 }
+        ],
+        spikes: [
+          { x: 320, y: 426, w: 64, h: 24 },
+          { x: 760, y: 426, w: 48, h: 24, hidden: true, triggerX: 690 }
+        ],
+        falling: [],
+        saws: [
+          { x: 520, y: 420, r: 22, minX: 430, maxX: 680, speed: 190, dir: 1 }
+        ]
+      },
+      {
+        spawn: { x: 60, y: 390 },
+        door: { x: 870, y: 180, w: 48, h: 70 },
+        hint: 'Level 4: Moving traps + gaps',
+        platforms: [
+          { x: 0, y: 450, w: 260, h: 90 },
+          { x: 330, y: 390, w: 180, h: 24 },
+          { x: 580, y: 320, w: 160, h: 24 },
+          { x: 800, y: 250, w: 160, h: 290 }
+        ],
+        spikes: [
+          { x: 395, y: 366, w: 48, h: 24 }
+        ],
+        falling: [
+          { x: 630, y: 90, w: 54, h: 34, vy: 0, triggered: false, triggerX: 540, resetY: 90 }
+        ],
+        saws: [
+          { x: 660, y: 292, r: 18, minX: 590, maxX: 725, speed: 140, dir: 1 }
+        ]
+      },
+      {
+        spawn: { x: 50, y: 390 },
+        door: { x: 880, y: 380, w: 48, h: 70 },
+        hint: 'FINAL LEVEL: අන්තිම trap එකත් බොරුද?',
+        platforms: [
+          { x: 0, y: 450, w: 960, h: 90 },
+          { x: 240, y: 340, w: 120, h: 22 },
+          { x: 560, y: 320, w: 120, h: 22 }
+        ],
+        spikes: [
+          { x: 180, y: 426, w: 48, h: 24 },
+          { x: 420, y: 426, w: 72, h: 24, fake: true, triggerX: 370 },
+          { x: 680, y: 426, w: 72, h: 24, hidden: true, triggerX: 600 }
+        ],
+        falling: [
+          { x: 270, y: 90, w: 60, h: 36, vy: 0, triggered: false, triggerX: 210, resetY: 90 },
+          { x: 810, y: 80, w: 60, h: 36, vy: 0, triggered: false, triggerX: 740, resetY: 80 }
+        ],
+        saws: [
+          { x: 520, y: 418, r: 24, minX: 360, maxX: 790, speed: 250, dir: 1 }
+        ]
+      }
+    ];
+
+    if (unlockedUpTo >= LEVELS.length) unlockedUpTo = LEVELS.length - 1;
+
+    let levelIndex = 0;
+    let deaths = 0;
+    let running = false;
+    let shake = 0;
+    let levelState = null;
+
+    const player = {
+      x: 70, y: 390, w: 30, h: 38,
+      vx: 0, vy: 0,
+      onGround: false,
+      coyote: 0,
+      jumpBuffer: 0,
+      deadTimer: 0
+    };
+
+    function renderLevelGrid() {
+      levelGrid.innerHTML = '';
+      for (let i = 0; i < LEVELS.length; i++) {
+        const isUnlocked = i <= unlockedUpTo;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `lvl-btn ${isUnlocked ? 'unlocked' : 'locked'}`;
+        btn.disabled = !isUnlocked;
+        btn.innerHTML = isUnlocked
+          ? `${i + 1}<span class="sub">OPEN</span>`
+          : `${i + 1}<span class="sub">🔒</span>`;
+        btn.addEventListener('click', () => {
+          if (!isUnlocked) return;
+          overlay.classList.add('hidden');
+          loadLevel(i);
+          running = true;
+        });
+        levelGrid.appendChild(btn);
+      }
+    }
+
+    function openMenu(title = 'LEVEL DEVIL', desc = 'Level එකක් pass වුණාම ඊළඟ Level එක unlock වෙනවා!') {
+      running = false;
+      ovTitle.textContent = title;
+      ovDesc.textContent = desc;
+      startBtn.textContent = `PLAY LVL ${unlockedUpTo + 1}`;
+      renderLevelGrid();
+      overlay.classList.remove('hidden');
+    }
+
+    function cloneLevel(idx) {
+      const src = LEVELS[idx];
+      return {
+        spawn: { ...src.spawn },
+        door: { ...src.door },
+        hint: src.hint,
+        platforms: src.platforms.map(p => ({ ...p })),
+        spikes: src.spikes.map(s => ({ ...s, revealed: !s.hidden, collapsed: false })),
+        falling: src.falling.map(f => ({ ...f })),
+        saws: src.saws.map(w => ({ ...w }))
+      };
+    }
+
+    function loadLevel(idx) {
+      levelIndex = idx;
+      levelState = cloneLevel(idx);
+      respawn(false);
+      lvlText.textContent = `LEVEL ${levelIndex + 1} / ${LEVELS.length}`;
+    }
+
+    function respawn(countDeath = true) {
+      if (countDeath) {
+        deaths++;
+        deathsText.textContent = `DEATHS: ${deaths}`;
+        beep(150, 0.16, 'sawtooth', 0.08);
+        shake = 0.25;
+      }
+      player.x = levelState.spawn.x;
+      player.y = levelState.spawn.y;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.deadTimer = 0;
+      levelState.falling.forEach(f => { f.y = f.resetY; f.vy = 0; f.triggered = false; });
+      levelState.spikes.forEach(s => { s.revealed = !s.hidden; s.collapsed = false; });
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function circleRectOverlap(cx, cy, r, rect) {
+      const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+      const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < r * r;
+    }
+
+    function update(dt) {
+      if (!running) return;
+      if (shake > 0) shake = Math.max(0, shake - dt);
+      if (player.deadTimer > 0) {
+        player.deadTimer -= dt;
+        if (player.deadTimer <= 0) respawn(true);
+        return;
+      }
+
+      let dir = 0;
+      if (keys.left) dir -= 1;
+      if (keys.right) dir += 1;
+      player.vx = dir * MOVE_SPEED;
+
+      if (player.onGround) player.coyote = 0.09;
+      else player.coyote = Math.max(0, player.coyote - dt);
+
+      if (player.jumpBuffer > 0) player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+
+      if (player.jumpBuffer > 0 && player.coyote > 0) {
+        player.vy = JUMP_VEL;
+        player.onGround = false;
+        player.coyote = 0;
+        player.jumpBuffer = 0;
+        beep(520, 0.08, 'square', 0.05);
+      }
+
+      player.vy += GRAVITY * dt;
+      if (player.vy > 1050) player.vy = 1050;
+
+      player.x += player.vx * dt;
+      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+      for (const p of levelState.platforms) {
+        if (rectsOverlap(player, p)) {
+          if (player.vx > 0) player.x = p.x - player.w;
+          else if (player.vx < 0) player.x = p.x + p.w;
+        }
+      }
+
+      player.y += player.vy * dt;
+      player.onGround = false;
+      for (const p of levelState.platforms) {
+        if (rectsOverlap(player, p)) {
+          if (player.vy > 0) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          } else if (player.vy < 0) {
+            player.y = p.y + p.h;
+            player.vy = 0;
+          }
+        }
+      }
+
+      if (player.y > canvas.height + 40) {
+        player.deadTimer = 0.15;
+        return;
+      }
+
+      for (const s of levelState.spikes) {
+        if (s.hidden && !s.revealed && player.x > s.triggerX) {
+          s.revealed = true;
+          beep(300, 0.06, 'triangle', 0.05);
+        }
+        if (s.fake && !s.collapsed && player.x > s.triggerX) {
+          s.collapsed = true;
+        }
+        if (!s.collapsed && s.revealed && rectsOverlap(player, s)) {
+          player.deadTimer = 0.12;
+          return;
+        }
+      }
+
+      for (const f of levelState.falling) {
+        if (!f.triggered && player.x + player.w > f.triggerX) {
+          f.triggered = true;
+          beep(220, 0.07, 'square', 0.05);
+        }
+        if (f.triggered) {
+          f.vy += GRAVITY * 0.95 * dt;
+          f.y += f.vy * dt;
+          if (rectsOverlap(player, f)) {
+            player.deadTimer = 0.12;
+            return;
+          }
+        }
+      }
+
+      for (const w of levelState.saws) {
+        w.x += w.dir * w.speed * dt;
+        if (w.x > w.maxX) { w.x = w.maxX; w.dir = -1; }
+        if (w.x < w.minX) { w.x = w.minX; w.dir = 1; }
+        if (circleRectOverlap(w.x, w.y, w.r, player)) {
+          player.deadTimer = 0.12;
+          return;
+        }
+      }
+
+      // Door win check -> Unlock next level & save
+      if (rectsOverlap(player, levelState.door)) {
+        beep(740, 0.14, 'triangle', 0.07);
+        const nextLevel = levelIndex + 1;
+        if (nextLevel < LEVELS.length) {
+          if (nextLevel > unlockedUpTo) {
+            unlockedUpTo = nextLevel;
+            localStorage.setItem(SAVE_KEY, String(unlockedUpTo));
+          }
+          loadLevel(nextLevel);
+        } else {
+          openMenu(
+            'YOU BEAT LEVEL DEVIL!',
+            `Total Deaths: ${deaths} — ඔක්කොම Levels unlock වුණා!`
+          );
+        }
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+      }
+
+      ctx.fillStyle = '#141824';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      const lavaGrad = ctx.createLinearGradient(0, canvas.height - 32, 0, canvas.height);
+      lavaGrad.addColorStop(0, 'rgba(255,77,0,0)');
+      lavaGrad.addColorStop(1, 'rgba(255,77,0,0.55)');
+      ctx.fillStyle = lavaGrad;
+      ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
+
+      for (const p of levelState.platforms) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(p.x, p.y, p.w, 6);
+      }
+
+      const d = levelState.door;
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(d.x, d.y, d.w, d.h);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(d.x + 6, d.y + 6, d.w - 12, d.h - 6);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(d.x + d.w - 12, d.y + d.h / 2, 4, 0, Math.PI * 2); ctx.fill();
+
+      for (const s of levelState.spikes) {
+        if (!s.revealed || s.collapsed) continue;
+        const count = Math.max(1, Math.floor(s.w / 16));
+        const step = s.w / count;
+        ctx.fillStyle = s.fake ? '#94a3b8' : '#ef4444';
+        for (let i = 0; i < count; i++) {
+          const sx = s.x + i * step;
+          ctx.beginPath();
+          ctx.moveTo(sx, s.y + s.h);
+          ctx.lineTo(sx + step / 2, s.y);
+          ctx.lineTo(sx + step, s.y + s.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      for (const f of levelState.falling) {
+        ctx.fillStyle = '#9a3412';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x + 1, f.y + 1, f.w - 2, f.h - 2);
+      }
+
+      const t = performance.now() * 0.012;
+      for (const w of levelState.saws) {
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        ctx.rotate(t);
+        ctx.fillStyle =
