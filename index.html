@@ -37,21 +37,22 @@
       border: 1px solid #2b334d;
       border-radius: 10px 10px 0 0;
     }
-    #hud button {
-      background: #2b334d;
-      color: #fff;
-      border: none;
+    #hud-right { display: flex; align-items: center; gap: 8px; }
+    #lvlBtn {
+      background: #252e46;
+      color: #f8fafc;
+      border: 1px solid #475569;
       border-radius: 6px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
-    #hud button:active { background: #ff4d4d; }
     #game-wrap {
       position: relative;
       width: min(96vw, 900px);
       aspect-ratio: 16 / 9;
+      min-height: 240px;
       background: #141824;
       border: 1px solid #2b334d;
       border-top: none;
@@ -67,69 +68,56 @@
     #overlay {
       position: absolute;
       inset: 0;
-      background: rgba(10, 13, 20, 0.88);
+      background: rgba(10, 13, 20, 0.86);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 12px;
       text-align: center;
-      padding: 16px;
+      padding: 18px;
+      z-index: 10;
     }
-    #overlay.hidden { display: none; }
-    #overlay h1 { margin: 0; font-size: clamp(22px, 5vw, 38px); color: #ff4d4d; }
+    #overlay h1 { margin: 0; font-size: clamp(24px, 5vw, 42px); color: #ff4d4d; }
     #overlay p { margin: 0; max-width: 520px; color: #cbd5e1; font-size: 13px; }
-    #level-grid {
+    #levelList {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
-      margin: 4px 0;
+      gap: 8px;
+      max-width: 460px;
     }
-    .lvl-btn {
-      width: 60px;
-      height: 60px;
-      border-radius: 10px;
-      border: 2px solid #475569;
+    .lvlChip {
+      padding: 7px 12px;
+      border-radius: 7px;
+      border: 1px solid #475569;
       background: #1e293b;
       color: #f8fafc;
-      font-size: 18px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      line-height: 1.1;
     }
-    .lvl-btn.unlocked {
-      border-color: #ff4d4d;
-      background: #2b1920;
-    }
-    .lvl-btn.unlocked:active { transform: scale(0.95); background: #ff4d4d; }
-    .lvl-btn.locked {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .lvl-btn span.sub { font-size: 11px; margin-top: 2px; }
+    .lvlChip.unlocked { border-color: #ff4d4d; }
+    .lvlChip.locked { opacity: 0.45; cursor: not-allowed; }
+    .overlay-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     button.btn {
       background: #ff4d4d;
       color: #fff;
       border: none;
       border-radius: 8px;
       padding: 10px 22px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
     }
-    button.btn:active { transform: scale(0.97); }
-    button.btn-sec {
-      background: transparent;
-      color: #94a3b8;
-      border: 1px solid #334155;
+    button.btn-ghost {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
     }
     #touch-controls {
@@ -160,27 +148,30 @@
   <div id="hud">
     <div id="lvlText">LEVEL 1 / 5</div>
     <div id="deathsText">DEATHS: 0</div>
-    <button id="menuBtn" type="button">LEVELS</button>
+    <div id="hud-right">
+      <span id="msgText">TRAP BEWARE!</span>
+      <button id="lvlBtn" type="button">LEVELS</button>
+    </div>
   </div>
   <div id="game-wrap">
     <canvas id="game" width="960" height="540"></canvas>
     <div id="overlay">
       <h1 id="ovTitle">LEVEL DEVIL</h1>
-      <p id="ovDesc">Level එකක් pass වුණාම ඊළඟ Level එක unlock වෙනවා!</p>
-      <div id="level-grid"></div>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <button class="btn" id="startBtn">PLAY</button>
-        <button class="btn-sec" id="resetProgBtn" type="button">Reset Progress</button>
+      <p id="ovDesc">බොරු spikes, වැටෙන ගල්, moving saws වලින් බේරිලා දොරට යන්න. Level 1 pass වුණාම Level 2 unlock වෙනවා!</p>
+      <div id="levelList"></div>
+      <div class="overlay-actions">
+        <button class="btn" id="startBtn" type="button">START GAME</button>
+        <button class="btn-ghost" id="resetBtn" type="button">RESET LOCKS</button>
       </div>
     </div>
   </div>
   <div id="touch-controls">
     <div class="touch-group">
-      <button class="tbtn" id="btnLeft">◀</button>
-      <button class="tbtn" id="btnRight">▶</button>
+      <button class="tbtn" id="btnLeft" type="button">◀</button>
+      <button class="tbtn" id="btnRight" type="button">▶</button>
     </div>
     <div class="touch-group">
-      <button class="tbtn" id="btnJump">▲</button>
+      <button class="tbtn" id="btnJump" type="button">▲</button>
     </div>
   </div>
 
@@ -189,24 +180,23 @@
     const ctx = canvas.getContext('2d');
     const lvlText = document.getElementById('lvlText');
     const deathsText = document.getElementById('deathsText');
-    const menuBtn = document.getElementById('menuBtn');
+    const msgText = document.getElementById('msgText');
+    const lvlBtn = document.getElementById('lvlBtn');
     const overlay = document.getElementById('overlay');
     const ovTitle = document.getElementById('ovTitle');
     const ovDesc = document.getElementById('ovDesc');
-    const levelGrid = document.getElementById('level-grid');
+    const levelList = document.getElementById('levelList');
     const startBtn = document.getElementById('startBtn');
-    const resetProgBtn = document.getElementById('resetProgBtn');
+    const resetBtn = document.getElementById('resetBtn');
 
-    // Progress Save (localStorage)
-    const SAVE_KEY = 'level_devil_unlocked_level';
-    let unlockedUpTo = Number(localStorage.getItem(SAVE_KEY) || 0);
-    if (Number.isNaN(unlockedUpTo) || unlockedUpTo < 0) unlockedUpTo = 0;
+    const SAVE_KEY = 'level_devil_max_unlocked_v1';
+    let maxUnlocked = Math.max(0, Number(localStorage.getItem(SAVE_KEY) || 0));
 
-    // Simple Web Audio SFX
     let audioCtx = null;
     function beep(freq, dur, type = 'square', vol = 0.06) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
@@ -293,17 +283,13 @@
         spawn: { x: 60, y: 390 },
         door: { x: 880, y: 380, w: 48, h: 70 },
         hint: 'Level 3: දොර ළඟට යනකොට පරිස්සම් වෙන්න!',
-        platforms: [
-          { x: 0, y: 450, w: 960, h: 90 }
-        ],
+        platforms: [{ x: 0, y: 450, w: 960, h: 90 }],
         spikes: [
           { x: 320, y: 426, w: 64, h: 24 },
           { x: 760, y: 426, w: 48, h: 24, hidden: true, triggerX: 690 }
         ],
         falling: [],
-        saws: [
-          { x: 520, y: 420, r: 22, minX: 430, maxX: 680, speed: 190, dir: 1 }
-        ]
+        saws: [{ x: 520, y: 420, r: 22, minX: 430, maxX: 680, speed: 190, dir: 1 }]
       },
       {
         spawn: { x: 60, y: 390 },
@@ -315,15 +301,9 @@
           { x: 580, y: 320, w: 160, h: 24 },
           { x: 800, y: 250, w: 160, h: 290 }
         ],
-        spikes: [
-          { x: 395, y: 366, w: 48, h: 24 }
-        ],
-        falling: [
-          { x: 630, y: 90, w: 54, h: 34, vy: 0, triggered: false, triggerX: 540, resetY: 90 }
-        ],
-        saws: [
-          { x: 660, y: 292, r: 18, minX: 590, maxX: 725, speed: 140, dir: 1 }
-        ]
+        spikes: [{ x: 395, y: 366, w: 48, h: 24 }],
+        falling: [{ x: 630, y: 90, w: 54, h: 34, vy: 0, triggered: false, triggerX: 540, resetY: 90 }],
+        saws: [{ x: 660, y: 292, r: 18, minX: 590, maxX: 725, speed: 140, dir: 1 }]
       },
       {
         spawn: { x: 50, y: 390 },
@@ -343,13 +323,11 @@
           { x: 270, y: 90, w: 60, h: 36, vy: 0, triggered: false, triggerX: 210, resetY: 90 },
           { x: 810, y: 80, w: 60, h: 36, vy: 0, triggered: false, triggerX: 740, resetY: 80 }
         ],
-        saws: [
-          { x: 520, y: 418, r: 24, minX: 360, maxX: 790, speed: 250, dir: 1 }
-        ]
+        saws: [{ x: 520, y: 418, r: 24, minX: 360, maxX: 790, speed: 250, dir: 1 }]
       }
     ];
 
-    if (unlockedUpTo >= LEVELS.length) unlockedUpTo = LEVELS.length - 1;
+    if (maxUnlocked >= LEVELS.length) maxUnlocked = LEVELS.length - 1;
 
     let levelIndex = 0;
     let deaths = 0;
@@ -366,34 +344,35 @@
       deadTimer: 0
     };
 
-    function renderLevelGrid() {
-      levelGrid.innerHTML = '';
+    function renderLevels() {
+      levelList.innerHTML = '';
       for (let i = 0; i < LEVELS.length; i++) {
-        const isUnlocked = i <= unlockedUpTo;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `lvl-btn ${isUnlocked ? 'unlocked' : 'locked'}`;
-        btn.disabled = !isUnlocked;
-        btn.innerHTML = isUnlocked
-          ? `${i + 1}<span class="sub">OPEN</span>`
-          : `${i + 1}<span class="sub">🔒</span>`;
-        btn.addEventListener('click', () => {
-          if (!isUnlocked) return;
-          overlay.classList.add('hidden');
-          loadLevel(i);
-          running = true;
+        const ok = i <= maxUnlocked;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `lvlChip ${ok ? 'unlocked' : 'locked'}`;
+        b.textContent = ok ? `LVL ${i + 1}` : `🔒 LVL ${i + 1}`;
+        b.addEventListener('click', () => {
+          if (!ok) return;
+          startLevel(i);
         });
-        levelGrid.appendChild(btn);
+        levelList.appendChild(b);
       }
     }
 
-    function openMenu(title = 'LEVEL DEVIL', desc = 'Level එකක් pass වුණාම ඊළඟ Level එක unlock වෙනවා!') {
+    function showOverlay(title, desc, btnLabel = 'START GAME') {
       running = false;
       ovTitle.textContent = title;
       ovDesc.textContent = desc;
-      startBtn.textContent = `PLAY LVL ${unlockedUpTo + 1}`;
-      renderLevelGrid();
-      overlay.classList.remove('hidden');
+      startBtn.textContent = btnLabel;
+      renderLevels();
+      overlay.style.display = 'flex';
+    }
+
+    function startLevel(idx) {
+      loadLevel(idx);
+      overlay.style.display = 'none';
+      running = true;
     }
 
     function cloneLevel(idx) {
@@ -414,6 +393,7 @@
       levelState = cloneLevel(idx);
       respawn(false);
       lvlText.textContent = `LEVEL ${levelIndex + 1} / ${LEVELS.length}`;
+      msgText.textContent = levelState.hint;
     }
 
     function respawn(countDeath = true) {
@@ -442,192 +422,4 @@
       const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
       const dx = cx - closestX;
       const dy = cy - closestY;
-      return (dx * dx + dy * dy) < r * r;
-    }
-
-    function update(dt) {
-      if (!running) return;
-      if (shake > 0) shake = Math.max(0, shake - dt);
-      if (player.deadTimer > 0) {
-        player.deadTimer -= dt;
-        if (player.deadTimer <= 0) respawn(true);
-        return;
-      }
-
-      let dir = 0;
-      if (keys.left) dir -= 1;
-      if (keys.right) dir += 1;
-      player.vx = dir * MOVE_SPEED;
-
-      if (player.onGround) player.coyote = 0.09;
-      else player.coyote = Math.max(0, player.coyote - dt);
-
-      if (player.jumpBuffer > 0) player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
-
-      if (player.jumpBuffer > 0 && player.coyote > 0) {
-        player.vy = JUMP_VEL;
-        player.onGround = false;
-        player.coyote = 0;
-        player.jumpBuffer = 0;
-        beep(520, 0.08, 'square', 0.05);
-      }
-
-      player.vy += GRAVITY * dt;
-      if (player.vy > 1050) player.vy = 1050;
-
-      player.x += player.vx * dt;
-      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
-      for (const p of levelState.platforms) {
-        if (rectsOverlap(player, p)) {
-          if (player.vx > 0) player.x = p.x - player.w;
-          else if (player.vx < 0) player.x = p.x + p.w;
-        }
-      }
-
-      player.y += player.vy * dt;
-      player.onGround = false;
-      for (const p of levelState.platforms) {
-        if (rectsOverlap(player, p)) {
-          if (player.vy > 0) {
-            player.y = p.y - player.h;
-            player.vy = 0;
-            player.onGround = true;
-          } else if (player.vy < 0) {
-            player.y = p.y + p.h;
-            player.vy = 0;
-          }
-        }
-      }
-
-      if (player.y > canvas.height + 40) {
-        player.deadTimer = 0.15;
-        return;
-      }
-
-      for (const s of levelState.spikes) {
-        if (s.hidden && !s.revealed && player.x > s.triggerX) {
-          s.revealed = true;
-          beep(300, 0.06, 'triangle', 0.05);
-        }
-        if (s.fake && !s.collapsed && player.x > s.triggerX) {
-          s.collapsed = true;
-        }
-        if (!s.collapsed && s.revealed && rectsOverlap(player, s)) {
-          player.deadTimer = 0.12;
-          return;
-        }
-      }
-
-      for (const f of levelState.falling) {
-        if (!f.triggered && player.x + player.w > f.triggerX) {
-          f.triggered = true;
-          beep(220, 0.07, 'square', 0.05);
-        }
-        if (f.triggered) {
-          f.vy += GRAVITY * 0.95 * dt;
-          f.y += f.vy * dt;
-          if (rectsOverlap(player, f)) {
-            player.deadTimer = 0.12;
-            return;
-          }
-        }
-      }
-
-      for (const w of levelState.saws) {
-        w.x += w.dir * w.speed * dt;
-        if (w.x > w.maxX) { w.x = w.maxX; w.dir = -1; }
-        if (w.x < w.minX) { w.x = w.minX; w.dir = 1; }
-        if (circleRectOverlap(w.x, w.y, w.r, player)) {
-          player.deadTimer = 0.12;
-          return;
-        }
-      }
-
-      // Door win check -> Unlock next level & save
-      if (rectsOverlap(player, levelState.door)) {
-        beep(740, 0.14, 'triangle', 0.07);
-        const nextLevel = levelIndex + 1;
-        if (nextLevel < LEVELS.length) {
-          if (nextLevel > unlockedUpTo) {
-            unlockedUpTo = nextLevel;
-            localStorage.setItem(SAVE_KEY, String(unlockedUpTo));
-          }
-          loadLevel(nextLevel);
-        } else {
-          openMenu(
-            'YOU BEAT LEVEL DEVIL!',
-            `Total Deaths: ${deaths} — ඔක්කොම Levels unlock වුණා!`
-          );
-        }
-      }
-    }
-
-    function draw() {
-      ctx.save();
-      if (shake > 0) {
-        ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
-      }
-
-      ctx.fillStyle = '#141824';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 48) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-      }
-      for (let y = 0; y < canvas.height; y += 48) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-      }
-
-      const lavaGrad = ctx.createLinearGradient(0, canvas.height - 32, 0, canvas.height);
-      lavaGrad.addColorStop(0, 'rgba(255,77,0,0)');
-      lavaGrad.addColorStop(1, 'rgba(255,77,0,0.55)');
-      ctx.fillStyle = lavaGrad;
-      ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
-
-      for (const p of levelState.platforms) {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(p.x, p.y, p.w, 6);
-      }
-
-      const d = levelState.door;
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(d.x, d.y, d.w, d.h);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(d.x + 6, d.y + 6, d.w - 12, d.h - 6);
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(d.x + d.w - 12, d.y + d.h / 2, 4, 0, Math.PI * 2); ctx.fill();
-
-      for (const s of levelState.spikes) {
-        if (!s.revealed || s.collapsed) continue;
-        const count = Math.max(1, Math.floor(s.w / 16));
-        const step = s.w / count;
-        ctx.fillStyle = s.fake ? '#94a3b8' : '#ef4444';
-        for (let i = 0; i < count; i++) {
-          const sx = s.x + i * step;
-          ctx.beginPath();
-          ctx.moveTo(sx, s.y + s.h);
-          ctx.lineTo(sx + step / 2, s.y);
-          ctx.lineTo(sx + step, s.y + s.h);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      for (const f of levelState.falling) {
-        ctx.fillStyle = '#9a3412';
-        ctx.fillRect(f.x, f.y, f.w, f.h);
-        ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(f.x + 1, f.y + 1, f.w - 2, f.h - 2);
-      }
-
-      const t = performance.now() * 0.012;
-      for (const w of levelState.saws) {
-        ctx.save();
-        ctx.translate(w.x, w.y);
-        ctx.rotate(t);
-        ctx.fillStyle =
+      return (dx
