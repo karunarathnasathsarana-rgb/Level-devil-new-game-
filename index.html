@@ -1,1 +1,173 @@
-const KEY_DEATHS = "level_devil_est_deaths_v1"; const STORAGE_KEYS = { 1: { lvl: "level_devil_est_h1_lvl", done: "level_devil_est_h1_done" }, 2: { lvl: "level_devil_est_h2_lvl", done: "level_devil_est_h2_done" }, 3: { lvl: "level_devil_est_h3_lvl", done: "level_devil_est_h3_done" }, 4: { lvl: "level_devil_est_h4_lvl", done: "level_devil_est_h4_done" }, 5: { lvl: "level_devil_est_h5_lvl", done: "level_devil_est_h5_done" }, 6: { lvl: "level_devil_est_h6_lvl", done: "level_devil_est_h6_done" } }; function safeGetInt(key, fallback) { // ... existing code ... { id: 4, code: "HOUSE 4", color: "#f4c430", border: "#a85a00", x: 73, y: 34.0, playable: true }, { id: 5, code: "HOUSE 5", color: "#e65c00", border: "#7a2c00", x: 27, y: 43.5, playable: true }, { id: 6, code: "HOUSE 6", color: "#d94e00", border: "#6b1d00", x: 73, y: 53.5, playable: true }, { id: 7, code: "HOUSE 7", color: "#a8c973", border: "#3b4f22", x: 27, y: 63.5, playable: false }, { id: 8, code: "HOUSE 8", color: "#7f9982", border: "#4d110a", x: 73, y: 73.5, playable: false }, { id: 9, code: "HOUSE 9", color: "#6b9987", border: "#243d34", x: 27, y: 83.5, playable: false }, { id: 10, code: "HOUSE 10", color: "#57807a", border: "#1f3632", x: 68, y: 94.0, playable: false } ]; // ... existing code ... 5: { outerBg: "#d95b00", outerTrim: "#8a3600", corridor: "#e5c12e", ground: "#e65c00", spikeColor: "#331400", doorFill: "#cccccc", doorStroke: "#3b1704", runner: "#090909" }, 6: { outerBg: "#d94e00", outerTrim: "#6b1d00", corridor: "#f5a623", ground: "#e85d04", spikeColor: "#2b0d02", doorFill: "#d6d6d6", doorStroke: "#3b1704", runner: "#090909" } }; let currentHouseId = 1; // ... existing code ... let movingPlatforms = []; let balls = []; let jumpPads = []; let particles = []; let closingWall = null; // ... existing code ... platforms = []; movingPlatforms = []; balls = []; jumpPads = []; closingWall = null; // ... existing code ... pits.push({ x: CORRIDOR_X + 184, w: 42, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); pits.push({ x: CORRIDOR_X + 244, w: 42, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); } } else if (currentHouseId === 6) { if (levelNum === 1) { // Stepped corridor + spring pads + late ceiling spike trap platforms.push({ x: CORRIDOR_X, y: CORRIDOR_Y, w: 108, h: 24 }); jumpPads.push({ x: CORRIDOR_X + 86, y: CORRIDOR_Y + 24 - 6, w: 14, h: 6, vy: -315, compress: 0 }); spikes.push(makeSpike(CORRIDOR_X + 34, 34, 10, "ceiling", 0)); spikes.push(makeSpike(CORRIDOR_X + 128, 34, 11, "floor", 0)); jumpPads.push({ x: CORRIDOR_X + 168, y: FLOOR_Y - 6, w: 14, h: 6, vy: -335, compress: 0 }); spikes.push(makeSpike(CORRIDOR_X + 206, 28, 11, "floor", 0)); spikes.push(makeSpike(CORRIDOR_X + 258, 44, 10, "ceiling", CORRIDOR_X + 215)); } else if (levelNum === 2) { // Pit pillars + pop-up blocker + spring launch pits.push({ x: CORRIDOR_X + 96, w: 46, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); pits.push({ x: CORRIDOR_X + 196, w: 48, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); spikes.push(makeSpike(CORRIDOR_X + 104, 30, 11, "floor", 0)); spikes.push(makeSpike(CORRIDOR_X + 204, 30, 11, "floor", 0)); platforms.push({ x: CORRIDOR_X + 142, y: FLOOR_Y - 12, w: 14, h: 12, popTriggerX: CORRIDOR_X + 118, popTargetH: 34, popped: false }); jumpPads.push({ x: CORRIDOR_X + 174, y: FLOOR_Y - 6, w: 14, h: 6, vy: -355, compress: 0 }); spikes.push(makeSpike(CORRIDOR_X + 252, 26, 11, "floor", 0)); } else if (levelNum === 3) { // Long spike floor + center spring pad launch platforms.push({ x: CORRIDOR_X, y: FLOOR_Y - 18, w: 54, h: 18 }); platforms.push({ x: CORRIDOR_X + CORRIDOR_W - 58, y: FLOOR_Y - 18, w: 58, h: 18 }); pits.push({ x: CORRIDOR_X + 54, w: CORRIDOR_W - 112, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); for (let sx = CORRIDOR_X + 62; sx < CORRIDOR_X + CORRIDOR_W - 76; sx += 24) { spikes.push(makeSpike(sx, 22, 11, "floor", 0)); } jumpPads.push({ x: CORRIDOR_X + 86, y: FLOOR_Y - 6, w: 16, h: 6, vy: -375, compress: 0 }); doorObj.y = FLOOR_Y - 18 - doorObj.h; } else if (levelNum === 4) { // Ascending 3-tier staircase + spring pads + ceiling trap const t1Y = FLOOR_Y - 16; const t2Y = FLOOR_Y - 30; const t3Y = FLOOR_Y - 44; platforms.push({ x: CORRIDOR_X + 54, y: t1Y, w: 72, h: 16 }); platforms.push({ x: CORRIDOR_X + 126, y: t2Y, w: 74, h: 30 }); platforms.push({ x: CORRIDOR_X + 200, y: t3Y, w: CORRIDOR_W - 200, h: 44 }); jumpPads.push({ x: CORRIDOR_X + 26, y: FLOOR_Y - 6, w: 14, h: 6, vy: -305, compress: 0 }); jumpPads.push({ x: CORRIDOR_X + 104, y: t1Y - 6, w: 14, h: 6, vy: -325, compress: 0 }); jumpPads.push({ x: CORRIDOR_X + 178, y: t2Y - 6, w: 14, h: 6, vy: -345, compress: 0 }); spikes.push(makeSpike(CORRIDOR_X + 236, 46, 10, "ceiling", CORRIDOR_X + 205)); doorObj.y = t3Y - doorObj.h; } else if (levelNum === 5) { // 4 spring pad gauntlet across spike-lined pit platforms.push({ x: CORRIDOR_X, y: FLOOR_Y - 22, w: 48, h: 22 }); platforms.push({ x: CORRIDOR_X + CORRIDOR_W - 52, y: FLOOR_Y - 22, w: 52, h: 22 }); pits.push({ x: CORRIDOR_X + 48, w: CORRIDOR_W - 100, triggerX: 0, triggered: true, openDepth: H, isDeepShaft: true, slabY: H + 40 }); for (let i = 0; i < 4; i++) { const px = CORRIDOR_X + 74 + i * 52; jumpPads.push({ x: px, y: FLOOR_Y - 6, w: 16, h: 6, vy: -335, compress: 0 }); spikes.push(makeSpike(px - 16, 15, 11, "floor", 0)); } doorObj.y = FLOOR_Y - 22 - doorObj.h; } } } // ... existing code ... for (let i = 0; i < platforms.length; i++) { const pl = platforms[i]; if (pl.popTriggerX && !pl.popped && player.x + player.w >= pl.popTriggerX) { pl.popped = true; const delta = pl.popTargetH - pl.h; pl.h = pl.popTargetH; pl.y -= delta; SFX.trap(); } if (aabbOverlap(player.x, player.y, player.w, player.h, pl.x, pl.y, pl.w, pl.h)) { if (player.vx > 0) { player.x = pl.x - player.w; player.touchingWall = 1; } else if (player.vx < 0) { player.x = pl.x + pl.w; player.touchingWall = -1; } } } // Y-axis AABB collision // ... existing code ... if (player.vy >= 0 && aabbOverlap(player.x, player.y, player.w, player.h, mp.x, mp.y, mp.w, mp.h)) { if (player.y + player.h - player.vy * dt <= mp.y + 6) { player.y = mp.y - player.h; player.vy = 0; player.onGround = true; player.x += mp.vx * dt; } } } for (let i = 0; i < jumpPads.length; i++) { const jp = jumpPads[i]; if (jp.compress > 0) { jp.compress = Math.max(0, jp.compress - dt * 5); } if (aabbOverlap(player.x, player.y, player.w, player.h, jp.x, jp.y - 2, jp.w, jp.h + 4)) { player.y = jp.y - player.h; player.vy = jp.vy; player.onGround = false; gravityDir = 1; jp.compress = 1; SFX.jump(); } } for (let i = 0; i < balls.length; i++) { // ... existing code ... for (let i = 0; i < movingPlatforms.length; i++) { const mp = movingPlatforms[i]; ctx.fillStyle = theme.corridor; ctx.fillRect(mp.x, mp.y, mp.w, mp.h); ctx.strokeStyle = theme.outerTrim; ctx.lineWidth = 1.5; ctx.strokeRect(mp.x, mp.y, mp.w, mp.h); } for (let i = 0; i < jumpPads.length; i++) { const jp = jumpPads[i]; const offset = jp.compress * 3; ctx.fillStyle = theme.outerTrim; ctx.fillRect(jp.x + 2, jp.y + jp.h - 2, jp.w - 4, 2); ctx.fillStyle = "#ffe066"; ctx.fillRect(jp.x, jp.y + offset, jp.w, Math.max(2, jp.h - offset)); ctx.strokeStyle = theme.outerTrim; ctx.lineWidth = 1; ctx.strokeRect(jp.x, jp.y + offset, jp.w, Math.max(2, jp.h - offset)); } if (closingWall) { // ... existing code ...
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Level Devil Prototype</title>
+  <style>
+    body { margin: 0; background: #111; display: grid; place-items: center; height: 100vh; color: #fff; font-family: sans-serif; }
+    canvas { background: #1b1b22; border: 2px solid #444; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="800" height="450"></canvas>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const keys = {};
+    window.addEventListener("keydown", e => keys[e.code] = true);
+    window.addEventListener("keyup", e => keys[e.code] = false);
+
+    const start = { x: 60, y: 340 };
+    let player = { x: start.x, y: start.y, w: 28, h: 28, vx: 0, vy: 0, onGround: false, deaths: 0 };
+
+    const platforms = [
+      { x: 0, y: 390, w: 320, h: 60 },
+      // Fake/falling floor segment
+      { x: 320, y: 390, w: 120, h: 60, falling: false, fallY: 0, triggered: false },
+      { x: 440, y: 390, w: 360, h: 60 }
+    ];
+
+    let spike = { x: 560, y: 390, w: 36, h: 28, popped: false };
+    let door = { x: 710, y: 330, w: 42, h: 60, dodged: false };
+    let win = false;
+
+    function resetLevel(keepDeaths = true) {
+      const d = keepDeaths ? player.deaths : 0;
+      player = { x: start.x, y: start.y, w: 28, h: 28, vx: 0, vy: 0, onGround: false, deaths: d };
+      platforms[1].falling = false;
+      platforms[1].fallY = 0;
+      platforms[1].triggered = false;
+      spike.popped = false;
+      door.x = 710;
+      door.dodged = false;
+      win = false;
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update() {
+      if (win) return;
+
+      const speed = 4.2;
+      player.vx = 0;
+      if (keys["ArrowLeft"] || keys["KeyA"]) player.vx = -speed;
+      if (keys["ArrowRight"] || keys["KeyD"]) player.vx = speed;
+
+      if ((keys["Space"] || keys["ArrowUp"] || keys["KeyW"]) && player.onGround) {
+        player.vy = -11.5;
+        player.onGround = false;
+      }
+
+      player.vy += 0.55;
+      player.x += player.vx;
+      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+      // Trigger falling floor
+      const fakeFloor = platforms[1];
+      if (!fakeFloor.triggered && player.x + player.w > fakeFloor.x + 25) {
+        fakeFloor.triggered = true;
+        setTimeout(() => { fakeFloor.falling = true; }, 160);
+      }
+      if (fakeFloor.falling) fakeFloor.fallY += 7;
+
+      // Trigger popping spike
+      if (!spike.popped && player.x + player.w > spike.x - 45) {
+        spike.popped = true;
+      }
+
+      // Troll door dodge once
+      if (!door.dodged && Math.abs((player.x + player.w/2) - (door.x + door.w/2)) < 90) {
+        door.dodged = true;
+        door.x = 515;
+      }
+
+      // Vertical collisions
+      player.y += player.vy;
+      player.onGround = false;
+
+      for (const p of platforms) {
+        if (p.falling && p.fallY > 120) continue;
+        const box = { x: p.x, y: p.y + p.fallY, w: p.w, h: p.h };
+        if (player.vy >= 0 && rectsOverlap({ ...player, y: player.y + player.h - player.vy, h: player.vy + 2 }, box)) {
+          player.y = box.y - player.h;
+          player.vy = 0;
+          player.onGround = true;
+        }
+      }
+
+      // Spike hit
+      if (spike.popped) {
+        const spikeBox = { x: spike.x, y: spike.y - spike.h, w: spike.w, h: spike.h };
+        if (rectsOverlap(player, spikeBox)) {
+          player.deaths++;
+          resetLevel(true);
+          return;
+        }
+      }
+
+      // Pit fall
+      if (player.y > canvas.height + 40) {
+        player.deaths++;
+        resetLevel(true);
+        return;
+      }
+
+      // Win
+      if (rectsOverlap(player, door)) {
+        win = true;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Platforms
+      for (const p of platforms) {
+        if (p.falling && p.fallY > 220) continue;
+        ctx.fillStyle = p.triggered ? "#a855f7" : "#4b5563";
+        ctx.fillRect(p.x, p.y + p.fallY, p.w, p.h);
+      }
+
+      // Spike
+      if (spike.popped) {
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.moveTo(spike.x, spike.y);
+        ctx.lineTo(spike.x + spike.w / 2, spike.y - spike.h);
+        ctx.lineTo(spike.x + spike.w, spike.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Door
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(door.x, door.y, door.w, door.h);
+
+      // Player
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // HUD
+      ctx.fillStyle = "#fff";
+      ctx.font = "16px sans-serif";
+      ctx.fillText(`Deaths: ${player.deaths}  |  Move: A/D or Arrows, Jump: Space/W`, 16, 28);
+
+      if (win) {
+        ctx.fillStyle = "#facc15";
+        ctx.font = "28px sans-serif";
+        ctx.fillText("Troll Level Cleared!", 270, 180);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
