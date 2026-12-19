@@ -2,172 +2,481 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Level Devil Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Level Devil - Offline</title>
   <style>
-    body { margin: 0; background: #111; display: grid; place-items: center; height: 100vh; color: #fff; font-family: sans-serif; }
-    canvas { background: #1b1b22; border: 2px solid #444; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #2b1208; color: #f8e5c8;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #app { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    #hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: none; justify-content: space-between; align-items: center;
+      padding: 10px 14px; pointer-events: none;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 8px;
+      border: 2px solid #d98a4e; background: rgba(43, 18, 8, 0.88);
+      color: #ffd59e; font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+    #boxes { display: flex; gap: 6px; }
+    .lvl-box {
+      width: 22px; height: 22px; border: 2px solid #2b1208;
+      background: #d98a4e; box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    }
+    .lvl-box.done { background: #000000; }
+    .lvl-box.current { outline: 2px solid #fff3d6; }
+
+    #touch-controls {
+      position: fixed; left: 0; right: 0; bottom: 14px; z-index: 20;
+      display: none; justify-content: space-between; padding: 0 16px;
+      pointer-events: none;
+    }
+    .t-group { display: flex; gap: 12px; pointer-events: auto; }
+    .t-btn {
+      width: 62px; height: 62px; border-radius: 14px;
+      border: 2px solid #d98a4e; background: rgba(43, 18, 8, 0.72);
+      color: #ffd59e; font-size: 24px; font-weight: 800;
+    }
+
+    #transition {
+      position: fixed; inset: 0; z-index: 30; pointer-events: none;
+      display: none; align-items: center; justify-content: center;
+      background: #140505;
+    }
   </style>
 </head>
 <body>
-  <canvas id="game" width="800" height="450"></canvas>
+  <div id="app">
+    <canvas id="c"></canvas>
+
+    <div id="hud">
+      <div class="hud-group">
+        <button id="backBtn" class="icon-btn" title="Map">←</button>
+        <button id="rstBtn" class="icon-btn" title="Restart">↻</button>
+      </div>
+      <div id="boxes"></div>
+      <div class="hud-group">
+        <button id="sndBtn" class="icon-btn" title="Sound">🔊</button>
+      </div>
+    </div>
+
+    <div id="touch-controls">
+      <div class="t-group">
+        <button id="leftBtn" class="t-btn">◀</button>
+        <button id="rightBtn" class="t-btn">▶</button>
+      </div>
+      <button id="jumpBtn" class="t-btn">▲</button>
+    </div>
+
+    <canvas id="transition"></canvas>
+  </div>
+
   <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const transCanvas = document.getElementById('transition');
+    const tctx = transCanvas.getContext('2d');
 
-    const keys = {};
-    window.addEventListener("keydown", e => keys[e.code] = true);
-    window.addEventListener("keyup", e => keys[e.code] = false);
+    const hud = document.getElementById('hud');
+    const boxesEl = document.getElementById('boxes');
+    const touchEl = document.getElementById('touch-controls');
 
-    const start = { x: 60, y: 340 };
-    let player = { x: start.x, y: start.y, w: 28, h: 28, vx: 0, vy: 0, onGround: false, deaths: 0 };
+    const SAVE_KEY = 'level_devil_offline_v1';
+    let save = { cleared: Array.from({ length: 8 }, () => [false,false,false,false,false]) };
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (parsed && Array.isArray(parsed.cleared) && parsed.cleared.length === 8) save = parsed;
+    } catch (_) {}
+    function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
 
-    const platforms = [
-      { x: 0, y: 390, w: 320, h: 60 },
-      // Fake/falling floor segment
-      { x: 320, y: 390, w: 120, h: 60, falling: false, fallY: 0, triggered: false },
-      { x: 440, y: 390, w: 360, h: 60 }
+    // Audio
+    let actx = null, muted = false;
+    function beep(freq, type = 'square', dur = 0.08, vol = 0.05) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    let W = 0, H = 0;
+    function resize() {
+      W = canvas.width = transCanvas.width = window.innerWidth;
+      H = canvas.height = transCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 8 Houses (curved horns on House 8)
+    const HOUSES = [
+      { x: 0.14, y: 0.42, color: '#f5b851' },
+      { x: 0.25, y: 0.62, color: '#e69b5c' },
+      { x: 0.36, y: 0.38, color: '#b7d46b' },
+      { x: 0.48, y: 0.56, color: '#8ac97e' },
+      { x: 0.59, y: 0.36, color: '#6b9e8d' },
+      { x: 0.70, y: 0.64, color: '#6b859e' },
+      { x: 0.81, y: 0.44, color: '#7a759c' },
+      { x: 0.91, y: 0.52, color: '#5c5866', horns: true }
     ];
 
-    let spike = { x: 560, y: 390, w: 36, h: 28, popped: false };
-    let door = { x: 710, y: 330, w: 42, h: 60, dodged: false };
-    let win = false;
+    let mode = 'map'; // 'map' | 'game'
+    let curHouse = 0;
+    let curLevel = 0;
+    let transitioning = false;
 
-    function resetLevel(keepDeaths = true) {
-      const d = keepDeaths ? player.deaths : 0;
-      player = { x: start.x, y: start.y, w: 28, h: 28, vx: 0, vy: 0, onGround: false, deaths: d };
-      platforms[1].falling = false;
-      platforms[1].fallY = 0;
-      platforms[1].triggered = false;
-      spike.popped = false;
-      door.x = 710;
-      door.dodged = false;
-      win = false;
+    const input = { left: false, right: false, jumpPressed: false };
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') input.left = true;
+      if (k === 'arrowright' || k === 'd') input.right = true;
+      if (k === 'arrowup' || k === 'w' || k === ' ') {
+        if (!e.repeat) input.jumpPressed = true;
+      }
+      if (k === 'r' && mode === 'game') resetLevel();
+      if (k === 'escape' && mode === 'game') openMap();
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') input.left = false;
+      if (k === 'arrowright' || k === 'd') input.right = false;
+    });
+
+    function bindHold(id, prop) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); input[prop] = true; };
+      const off = (e) => { e.preventDefault(); input[prop] = false; };
+      el.addEventListener('pointerdown', on);
+      el.addEventListener('pointerup', off);
+      el.addEventListener('pointercancel', off);
+      el.addEventListener('pointerleave', off);
+    }
+    bindHold('leftBtn', 'left');
+    bindHold('rightBtn', 'right');
+    document.getElementById('jumpBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault(); input.jumpPressed = true;
+    });
+
+    document.getElementById('backBtn').addEventListener('click', openMap);
+    document.getElementById('rstBtn').addEventListener('click', () => { beep(300, 'square', 0.06); resetLevel(); });
+    document.getElementById('sndBtn').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('sndBtn').textContent = muted ? '🔇' : '🔊';
+    });
+
+    // Game state
+    const player = { x: 0, y: 0, w: 26, h: 34, vx: 0, vy: 0, grounded: false, dead: false };
+    let pits = [];
+    let pillar = null;
+    let collapseX = -999;
+    let door = { x: 0, y: 0, w: 46, h: 62 };
+    let floorY = 0;
+
+    function renderBoxes() {
+      boxesEl.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = document.createElement('div');
+        d.className = 'lvl-box' + (save.cleared[curHouse][i] ? ' done' : '') + (i === curLevel ? ' current' : '');
+        boxesEl.appendChild(d);
+      }
     }
 
-    function rectsOverlap(a, b) {
-      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    function openMap() {
+      mode = 'map';
+      hud.style.display = 'none';
+      touchEl.style.display = 'none';
     }
 
-    function update() {
-      if (win) return;
+    function startHouse(hIdx, lIdx = 0) {
+      curHouse = hIdx;
+      curLevel = lIdx;
+      mode = 'game';
+      hud.style.display = 'flex';
+      touchEl.style.display = 'flex';
+      renderBoxes();
+      resetLevel();
+    }
 
-      const speed = 4.2;
-      player.vx = 0;
-      if (keys["ArrowLeft"] || keys["KeyA"]) player.vx = -speed;
-      if (keys["ArrowRight"] || keys["KeyD"]) player.vx = speed;
+    function resetLevel() {
+      const margin = Math.max(28, W * 0.08);
+      const span = W - margin * 2;
+      floorY = Math.round(H * 0.72);
 
-      if ((keys["Space"] || keys["ArrowUp"] || keys["KeyW"]) && player.onGround) {
-        player.vy = -11.5;
-        player.onGround = false;
+      player.x = margin + 20;
+      player.y = floorY - player.h;
+      player.vx = 0; player.vy = 0; player.grounded = false; player.dead = false;
+
+      door = { x: margin + span - 54, y: floorY - 62, w: 46, h: 62 };
+      pits = [];
+      pillar = null;
+      collapseX = -999;
+
+      const lv = curLevel;
+      if (curHouse === 0) {
+        if (lv === 0) pits.push({ x: margin + span * 0.34, w: 72, triggered: false, open: false });
+        if (lv === 1) {
+          pits.push({ x: margin + span * 0.28, w: 62, triggered: false, open: false });
+          pits.push({ x: margin + span * 0.62, w: 62, triggered: false, open: false });
+        }
+        if (lv === 2) pits.push({ x: margin + span * 0.36, w: 155, triggered: false, open: false });
+        if (lv === 3) {
+          pits.push({ x: margin + span * 0.45, w: 140, triggered: true, open: true });
+          collapseX = margin - 40;
+        }
+        if (lv === 4) {
+          pits.push({ x: margin + span * 0.42, w: 120, triggered: true, open: true });
+          collapseX = margin - 40;
+          pillar = { x: margin + span * 0.72, y: floorY, w: 44, h: 0, maxH: 110, triggered: false };
+        }
+      } else {
+        // Houses 2-8 generated troll variations
+        const seed = curHouse * 7 + lv;
+        pits.push({ x: margin + span * (0.28 + (seed % 3) * 0.1), w: 70 + lv * 14, triggered: false, open: false });
+        if (lv >= 2) collapseX = margin - 40;
+        if (lv >= 3) pillar = { x: margin + span * 0.68, y: floorY, w: 44, h: 0, maxH: 95 + curHouse * 6, triggered: false };
       }
+    }
 
-      player.vy += 0.55;
-      player.x += player.vx;
-      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+    function playTransition(cb) {
+      if (transitioning) return;
+      transitioning = true;
+      transCanvas.style.display = 'flex';
+      let t = 0;
+      const step = () => {
+        t += 0.08;
+        tctx.clearRect(0, 0, W, H);
+        tctx.fillStyle = `rgba(18, 4, 4, ${Math.min(1, t * 1.4)})`;
+        tctx.fillRect(0, 0, W, H);
 
-      // Trigger falling floor
-      const fakeFloor = platforms[1];
-      if (!fakeFloor.triggered && player.x + player.w > fakeFloor.x + 25) {
-        fakeFloor.triggered = true;
-        setTimeout(() => { fakeFloor.falling = true; }, 160);
+        // Teeth
+        const toothW = 36;
+        tctx.fillStyle = '#c81e1e';
+        for (let x = 0; x < W; x += toothW) {
+          tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x + toothW/2, 48); tctx.lineTo(x + toothW, 0); tctx.fill();
+          tctx.beginPath(); tctx.moveTo(x, H); tctx.lineTo(x + toothW/2, H - 48); tctx.lineTo(x + toothW, H); tctx.fill();
+        }
+        // Evil eyes
+        tctx.fillStyle = '#ff2a2a';
+        const eyeY = H * 0.46;
+        tctx.beginPath(); tctx.ellipse(W * 0.38, eyeY, 34, 14, 0.2, 0, Math.PI * 2); tctx.fill();
+        tctx.beginPath(); tctx.ellipse(W * 0.62, eyeY, 34, 14, -0.2, 0, Math.PI * 2); tctx.fill();
+
+        if (t >= 0.65 && cb) { cb(); cb = null; }
+        if (t < 1.35) requestAnimationFrame(step);
+        else { transitioning = false; transCanvas.style.display = 'none'; }
+      };
+      requestAnimationFrame(step);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (mode !== 'map' || transitioning) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      for (let i = 0; i < HOUSES.length; i++) {
+        const hx = HOUSES[i].x * W;
+        const hy = HOUSES[i].y * H;
+        if (Math.hypot(px - hx, py - hy) < 54) {
+          beep(460, 'triangle', 0.1);
+          const firstUnfinished = save.cleared[i].findIndex(v => !v);
+          startHouse(i, firstUnfinished === -1 ? 0 : firstUnfinished);
+          break;
+        }
       }
-      if (fakeFloor.falling) fakeFloor.fallY += 7;
+    });
 
-      // Trigger popping spike
-      if (!spike.popped && player.x + player.w > spike.x - 45) {
-        spike.popped = true;
+    function killPlayer() {
+      if (player.dead) return;
+      player.dead = true;
+      beep(120, 'sawtooth', 0.25, 0.08);
+      playTransition(() => resetLevel());
+    }
+
+    function update(dt) {
+      if (mode !== 'game' || player.dead || transitioning) return;
+
+      const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      player.vx = move * 260;
+      if (input.jumpPressed && player.grounded) {
+        player.vy = -560;
+        player.grounded = false;
+        beep(620, 'square', 0.07);
       }
+      input.jumpPressed = false;
 
-      // Troll door dodge once
-      if (!door.dodged && Math.abs((player.x + player.w/2) - (door.x + door.w/2)) < 90) {
-        door.dodged = true;
-        door.x = 515;
-      }
+      player.vy += 1450 * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
 
-      // Vertical collisions
-      player.y += player.vy;
-      player.onGround = false;
+      if (player.x < 10) player.x = 10;
+      if (player.x + player.w > W - 10) player.x = W - 10 - player.w;
 
-      for (const p of platforms) {
-        if (p.falling && p.fallY > 120) continue;
-        const box = { x: p.x, y: p.y + p.fallY, w: p.w, h: p.h };
-        if (player.vy >= 0 && rectsOverlap({ ...player, y: player.y + player.h - player.vy, h: player.vy + 2 }, box)) {
-          player.y = box.y - player.h;
-          player.vy = 0;
-          player.onGround = true;
+      // Collapsing floor
+      if (collapseX > -900) {
+        collapseX += 95 * dt;
+        if (player.x + player.w * 0.5 < collapseX && player.y + player.h >= floorY - 2) {
+          player.grounded = false;
         }
       }
 
-      // Spike hit
-      if (spike.popped) {
-        const spikeBox = { x: spike.x, y: spike.y - spike.h, w: spike.w, h: spike.h };
-        if (rectsOverlap(player, spikeBox)) {
-          player.deaths++;
-          resetLevel(true);
-          return;
+      // Traps trigger
+      for (const p of pits) {
+        if (!p.triggered && player.x + player.w > p.x - 16) {
+          p.triggered = true; p.open = true; beep(180, 'sawtooth', 0.12);
+        }
+      }
+      if (pillar && !pillar.triggered && player.x + player.w > pillar.x - 45) {
+        pillar.triggered = true; beep(240, 'square', 0.1);
+      }
+      if (pillar && pillar.triggered && pillar.h < pillar.maxH) {
+        pillar.h = Math.min(pillar.maxH, pillar.h + 460 * dt);
+      }
+
+      // Floor collision
+      player.grounded = false;
+      const footCenter = player.x + player.w * 0.5;
+      const overOpenPit = pits.some(p => p.open && footCenter > p.x && footCenter < p.x + p.w);
+      const overCollapsed = collapseX > -900 && footCenter < collapseX;
+
+      if (!overOpenPit && !overCollapsed && player.vy >= 0 && player.y + player.h >= floorY && player.y + player.h <= floorY + 26) {
+        player.y = floorY - player.h;
+        player.vy = 0;
+        player.grounded = true;
+      }
+
+      // Pillar collision
+      if (pillar && pillar.h > 4) {
+        const py = floorY - pillar.h;
+        if (player.x + player.w > pillar.x && player.x < pillar.x + pillar.w && player.y + player.h > py) {
+          killPlayer(); return;
         }
       }
 
-      // Pit fall
-      if (player.y > canvas.height + 40) {
-        player.deaths++;
-        resetLevel(true);
-        return;
-      }
+      // Fall death
+      if (player.y > H + 40) { killPlayer(); return; }
 
-      // Win
-      if (rectsOverlap(player, door)) {
-        win = true;
+      // Door win
+      if (player.x + player.w > door.x + 8 && player.x < door.x + door.w - 8 && Math.abs((player.y + player.h) - (door.y + door.h)) < 36) {
+        save.cleared[curHouse][curLevel] = true;
+        persist();
+        renderBoxes();
+        beep(780, 'triangle', 0.14);
+        playTransition(() => {
+          if (curLevel < 4) { curLevel++; renderBoxes(); resetLevel(); }
+          else openMap();
+        });
       }
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function drawMap() {
+      ctx.fillStyle = '#b96438';
+      ctx.fillRect(0, 0, W, H);
 
-      // Platforms
-      for (const p of platforms) {
-        if (p.falling && p.fallY > 220) continue;
-        ctx.fillStyle = p.triggered ? "#a855f7" : "#4b5563";
-        ctx.fillRect(p.x, p.y + p.fallY, p.w, p.h);
-      }
+      // Cave ceiling
+      ctx.fillStyle = '#2b1208';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let x = 0; x <= W; x += 28) ctx.lineTo(x, 65 + Math.sin(x * 0.05) * 18);
+      ctx.lineTo(W, 0); ctx.closePath(); ctx.fill();
 
-      // Spike
-      if (spike.popped) {
-        ctx.fillStyle = "#ef4444";
+      // Path
+      ctx.strokeStyle = '#8b4522'; ctx.lineWidth = 5; ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      HOUSES.forEach((h, i) => {
+        const x = h.x * W, y = h.y * H + 26;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Houses
+      HOUSES.forEach((h, i) => {
+        const x = h.x * W, y = h.y * H;
+        const allDone = save.cleared[i].every(Boolean);
+
+        if (h.horns) {
+          ctx.strokeStyle = '#140805'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x - 16, y - 16); ctx.quadraticCurveTo(x - 42, y - 55, x - 20, y - 72); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x + 16, y - 16); ctx.quadraticCurveTo(x + 42, y - 55, x + 20, y - 72); ctx.stroke();
+        }
+
+        ctx.fillStyle = allDone ? '#222222' : h.color;
+        ctx.strokeStyle = '#2b1208'; ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(spike.x, spike.y);
-        ctx.lineTo(spike.x + spike.w / 2, spike.y - spike.h);
-        ctx.lineTo(spike.x + spike.w, spike.y);
-        ctx.closePath();
-        ctx.fill();
+        ctx.arc(x, y, 28, Math.PI, 0);
+        ctx.lineTo(x + 28, y + 34); ctx.lineTo(x - 28, y + 34);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#fff3d6';
+        ctx.font = 'bold 14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(i + 1), x, y + 18);
+      });
+    }
+
+    function drawGame() {
+      ctx.fillStyle = '#c46a3b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Floor segments
+      const segments = [{ start: 0, end: W }];
+      for (const p of pits) {
+        if (!p.open) continue;
+        const next = [];
+        for (const s of segments) {
+          if (p.x > s.start && p.x + p.w < s.end) {
+            next.push({ start: s.start, end: p.x }, { start: p.x + p.w, end: s.end });
+          } else next.push(s);
+        }
+        segments.length = 0; segments.push(...next);
+      }
+
+      ctx.fillStyle = '#5a2914';
+      for (const s of segments) {
+        const st = collapseX > -900 ? Math.max(s.start, collapseX) : s.start;
+        if (s.end > st) ctx.fillRect(st, floorY, s.end - st, H - floorY);
       }
 
       // Door
-      ctx.fillStyle = "#22c55e";
+      ctx.fillStyle = '#3b1c0e';
       ctx.fillRect(door.x, door.y, door.w, door.h);
+      ctx.strokeStyle = '#f5b851'; ctx.lineWidth = 3;
+      ctx.strokeRect(door.x, door.y, door.w, door.h);
+
+      // Pillar
+      if (pillar && pillar.h > 0) {
+        ctx.fillStyle = '#2b1208';
+        ctx.fillRect(pillar.x, floorY - pillar.h, pillar.w, pillar.h);
+      }
 
       // Player
-      ctx.fillStyle = "#38bdf8";
+      ctx.fillStyle = '#fff3d6';
       ctx.fillRect(player.x, player.y, player.w, player.h);
-
-      // HUD
-      ctx.fillStyle = "#fff";
-      ctx.font = "16px sans-serif";
-      ctx.fillText(`Deaths: ${player.deaths}  |  Move: A/D or Arrows, Jump: Space/W`, 16, 28);
-
-      if (win) {
-        ctx.fillStyle = "#facc15";
-        ctx.font = "28px sans-serif";
-        ctx.fillText("Troll Level Cleared!", 270, 180);
-      }
+      ctx.fillStyle = '#2b1208';
+      ctx.fillRect(player.x + 6, player.y + 8, 4, 5);
+      ctx.fillRect(player.x + 16, player.y + 8, 4, 5);
     }
 
-    function loop() {
-      update();
-      draw();
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      if (mode === 'map') drawMap(); else drawGame();
       requestAnimationFrame(loop);
     }
-    loop();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
