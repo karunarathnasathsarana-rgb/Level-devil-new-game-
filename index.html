@@ -1,425 +1,238 @@
 <!DOCTYPE html>
-<html lang="si">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#141824" />
-  <link rel="manifest" href="./manifest.json" />
-  <title>Level Devil - 2D Trap Game</title>
+  <title>Level Devil-est</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; touch-action: none; user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #0d1018;
-      color: #f4f6fb;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      touch-action: none;
-    }
-    #hud {
-      width: min(96vw, 900px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      background: #171c2b;
-      border: 1px solid #2b334d;
-      border-radius: 10px 10px 0 0;
-    }
-    #hud-right { display: flex; align-items: center; gap: 8px; }
-    #lvlBtn {
-      background: #252e46;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #game-wrap {
-      position: relative;
-      width: min(96vw, 900px);
-      aspect-ratio: 16 / 9;
-      min-height: 240px;
-      background: #141824;
-      border: 1px solid #2b334d;
-      border-top: none;
-      border-radius: 0 0 10px 10px;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0b0b0d; color: #fff; font-family: monospace;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
       overflow: hidden;
     }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
+    #game { background: #141418; border: 2px solid #2b2b33; max-width: 100vw; max-height: 72vh; }
+    .controls {
+      display: flex; gap: 12px; margin-top: 12px; width: 100%; max-width: 480px;
+      justify-content: space-between; padding: 0 12px;
     }
-    #overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(10, 13, 20, 0.86);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      text-align: center;
-      padding: 18px;
-      z-index: 10;
+    button.pad {
+      flex: 1; height: 64px; font-size: 20px; font-weight: bold;
+      background: #1f1f27; color: #f5f5f5; border: 2px solid #444; border-radius: 10px;
     }
-    #overlay h1 { margin: 0; font-size: clamp(24px, 5vw, 42px); color: #ff4d4d; }
-    #overlay p { margin: 0; max-width: 520px; color: #cbd5e1; font-size: 13px; }
-    #levelList {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      max-width: 460px;
-    }
-    .lvlChip {
-      padding: 7px 12px;
-      border-radius: 7px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .lvlChip.unlocked { border-color: #ff4d4d; }
-    .lvlChip.locked { opacity: 0.45; cursor: not-allowed; }
-    .overlay-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-    button.btn {
-      background: #ff4d4d;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 22px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button.btn-ghost {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #touch-controls {
-      display: none;
-      width: min(96vw, 900px);
-      justify-content: space-between;
-      margin-top: 10px;
-      gap: 12px;
-    }
-    .touch-group { display: flex; gap: 10px; }
-    .tbtn {
-      width: 64px;
-      height: 56px;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 20px;
-      font-weight: 800;
-    }
-    .tbtn:active { background: #ff4d4d; }
-    @media (hover: none) and (pointer: coarse) {
-      #touch-controls { display: flex; }
-    }
+    button.pad:active { background: #d95b00; }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div id="lvlText">LEVEL 1 / 5</div>
-    <div id="deathsText">DEATHS: 0</div>
-    <div id="hud-right">
-      <span id="msgText">TRAP BEWARE!</span>
-      <button id="lvlBtn" type="button">LEVELS</button>
-    </div>
-  </div>
-  <div id="game-wrap">
-    <canvas id="game" width="960" height="540"></canvas>
-    <div id="overlay">
-      <h1 id="ovTitle">LEVEL DEVIL</h1>
-      <p id="ovDesc">බොරු spikes, වැටෙන ගල්, moving saws වලින් බේරිලා දොරට යන්න. Level 1 pass වුණාම Level 2 unlock වෙනවා!</p>
-      <div id="levelList"></div>
-      <div class="overlay-actions">
-        <button class="btn" id="startBtn" type="button">START GAME</button>
-        <button class="btn-ghost" id="resetBtn" type="button">RESET LOCKS</button>
-      </div>
-    </div>
-  </div>
-  <div id="touch-controls">
-    <div class="touch-group">
-      <button class="tbtn" id="btnLeft" type="button">◀</button>
-      <button class="tbtn" id="btnRight" type="button">▶</button>
-    </div>
-    <div class="touch-group">
-      <button class="tbtn" id="btnJump" type="button">▲</button>
-    </div>
+  <canvas id="game" width="480" height="320"></canvas>
+  <div class="controls">
+    <button class="pad" id="btnLeft">◀</button>
+    <button class="pad" id="btnRight">▶</button>
+    <button class="pad" id="btnJump">JUMP</button>
   </div>
 
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const lvlText = document.getElementById('lvlText');
-    const deathsText = document.getElementById('deathsText');
-    const msgText = document.getElementById('msgText');
-    const lvlBtn = document.getElementById('lvlBtn');
-    const overlay = document.getElementById('overlay');
-    const ovTitle = document.getElementById('ovTitle');
-    const ovDesc = document.getElementById('ovDesc');
-    const levelList = document.getElementById('levelList');
-    const startBtn = document.getElementById('startBtn');
-    const resetBtn = document.getElementById('resetBtn');
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
 
-    const SAVE_KEY = 'level_devil_max_unlocked_v1';
-    let maxUnlocked = Math.max(0, Number(localStorage.getItem(SAVE_KEY) || 0));
-
-    let audioCtx = null;
-    function beep(freq, dur, type = 'square', vol = 0.06) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.value = vol;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + dur);
-      } catch (_) {}
-    }
-
-    const keys = { left: false, right: false, jump: false };
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
-        if (!keys.jump) player.jumpBuffer = 0.12;
-        keys.jump = true;
-        e.preventDefault();
-      }
-      if (e.code === 'KeyR' && running) respawn(true);
-    });
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.jump = false;
-    });
-
-    function bindTouch(id, prop, isJump = false) {
-      const el = document.getElementById(id);
-      const down = (e) => {
-        e.preventDefault();
-        if (isJump && !keys[prop]) player.jumpBuffer = 0.12;
-        keys[prop] = true;
-      };
-      const up = (e) => { e.preventDefault(); keys[prop] = false; };
-      el.addEventListener('pointerdown', down);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
-    }
-    bindTouch('btnLeft', 'left');
-    bindTouch('btnRight', 'right');
-    bindTouch('btnJump', 'jump', true);
-
-    const GRAVITY = 1950;
-    const MOVE_SPEED = 310;
-    const JUMP_VEL = -680;
-
-    const LEVELS = [
-      {
-        spawn: { x: 70, y: 390 },
-        door: { x: 860, y: 380, w: 48, h: 70 },
-        hint: 'Level 1: පළමු spikes ටික fake වෙන්න පුළුවන්!',
-        platforms: [
-          { x: 0, y: 450, w: 960, h: 90 },
-          { x: 340, y: 360, w: 140, h: 24 }
-        ],
-        spikes: [
-          { x: 250, y: 426, w: 72, h: 24, fake: true, triggerX: 210 },
-          { x: 540, y: 426, w: 96, h: 24, fake: false }
-        ],
-        falling: [],
-        saws: []
-      },
-      {
-        spawn: { x: 60, y: 390 },
-        door: { x: 870, y: 260, w: 48, h: 70 },
-        hint: 'Level 2: උඩින් ගල් වැටෙනවා!',
-        platforms: [
-          { x: 0, y: 450, w: 420, h: 90 },
-          { x: 520, y: 450, w: 440, h: 90 },
-          { x: 680, y: 330, w: 260, h: 24 }
-        ],
-        spikes: [{ x: 580, y: 426, w: 72, h: 24 }],
-        falling: [
-          { x: 260, y: 120, w: 56, h: 36, vy: 0, triggered: false, triggerX: 180, resetY: 120 },
-          { x: 450, y: 100, w: 56, h: 36, vy: 0, triggered: false, triggerX: 360, resetY: 100 }
-        ],
-        saws: []
-      },
-      {
-        spawn: { x: 60, y: 390 },
-        door: { x: 880, y: 380, w: 48, h: 70 },
-        hint: 'Level 3: දොර ළඟට යනකොට පරිස්සම් වෙන්න!',
-        platforms: [{ x: 0, y: 450, w: 960, h: 90 }],
-        spikes: [
-          { x: 320, y: 426, w: 64, h: 24 },
-          { x: 760, y: 426, w: 48, h: 24, hidden: true, triggerX: 690 }
-        ],
-        falling: [],
-        saws: [{ x: 520, y: 420, r: 22, minX: 430, maxX: 680, speed: 190, dir: 1 }]
-      },
-      {
-        spawn: { x: 60, y: 390 },
-        door: { x: 870, y: 180, w: 48, h: 70 },
-        hint: 'Level 4: Moving traps + gaps',
-        platforms: [
-          { x: 0, y: 450, w: 260, h: 90 },
-          { x: 330, y: 390, w: 180, h: 24 },
-          { x: 580, y: 320, w: 160, h: 24 },
-          { x: 800, y: 250, w: 160, h: 290 }
-        ],
-        spikes: [{ x: 395, y: 366, w: 48, h: 24 }],
-        falling: [{ x: 630, y: 90, w: 54, h: 34, vy: 0, triggered: false, triggerX: 540, resetY: 90 }],
-        saws: [{ x: 660, y: 292, r: 18, minX: 590, maxX: 725, speed: 140, dir: 1 }]
-      },
-      {
-        spawn: { x: 50, y: 390 },
-        door: { x: 880, y: 380, w: 48, h: 70 },
-        hint: 'FINAL LEVEL: අන්තිම trap එකත් බොරුද?',
-        platforms: [
-          { x: 0, y: 450, w: 960, h: 90 },
-          { x: 240, y: 340, w: 120, h: 22 },
-          { x: 560, y: 320, w: 120, h: 22 }
-        ],
-        spikes: [
-          { x: 180, y: 426, w: 48, h: 24 },
-          { x: 420, y: 426, w: 72, h: 24, fake: true, triggerX: 370 },
-          { x: 680, y: 426, w: 72, h: 24, hidden: true, triggerX: 600 }
-        ],
-        falling: [
-          { x: 270, y: 90, w: 60, h: 36, vy: 0, triggered: false, triggerX: 210, resetY: 90 },
-          { x: 810, y: 80, w: 60, h: 36, vy: 0, triggered: false, triggerX: 740, resetY: 80 }
-        ],
-        saws: [{ x: 520, y: 418, r: 24, minX: 360, maxX: 790, speed: 250, dir: 1 }]
-      }
-    ];
-
-    if (maxUnlocked >= LEVELS.length) maxUnlocked = LEVELS.length - 1;
-
-    let levelIndex = 0;
-    let deaths = 0;
-    let running = false;
-    let shake = 0;
-    let levelState = null;
-
-    const player = {
-      x: 70, y: 390, w: 30, h: 38,
-      vx: 0, vy: 0,
-      onGround: false,
-      coyote: 0,
-      jumpBuffer: 0,
-      deadTimer: 0
+    const HOUSE_PALETTES = {
+      1: { bg: "#2b2438", floor: "#6c5b7b", accent: "#f8b195" },
+      2: { bg: "#3a1f18", floor: "#c85a17", accent: "#ffd166" },
+      3: { bg: "#14282b", floor: "#2a9d8f", accent: "#e9c46a" },
+      4: { bg: "#231429", floor: "#8338ec", accent: "#ff006e" },
+      5: { bg: "#2a1204", floor: "#d95b00", accent: "#e5c12e" }
     };
 
-    function renderLevels() {
-      levelList.innerHTML = '';
-      for (let i = 0; i < LEVELS.length; i++) {
-        const ok = i <= maxUnlocked;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `lvlChip ${ok ? 'unlocked' : 'locked'}`;
-        b.textContent = ok ? `LVL ${i + 1}` : `🔒 LVL ${i + 1}`;
-        b.addEventListener('click', () => {
-          if (!ok) return;
-          startLevel(i);
-        });
-        levelList.appendChild(b);
+    const state = {
+      house: 1,
+      level: 1,
+      deaths: 0,
+      dead: false,
+      gravityDir: 1,
+      input: { left: false, right: false, jump: false, prevJump: false },
+      player: { x: 30, y: 200, w: 16, h: 20, vx: 0, vy: 0, grounded: false, wallDir: 0 },
+      platforms: [{ x: 0, y: 260, w: 480, h: 60 }],
+      door: { x: 430, y: 220, w: 28, h: 40 },
+      h4l3OrbCollected: false,
+      h4l5Triggered: false,
+      h5l3SpikesVy: 0,
+      h5l3SpikesY: 244,
+      h5l4CeilingOpen: false
+    };
+
+    function resetLevel() {
+      const p = state.player;
+      p.x = 30; p.y = 200; p.vx = 0; p.vy = 0; p.grounded = false;
+      state.dead = false;
+      state.gravityDir = 1;
+      state.h4l3OrbCollected = false;
+      state.h4l5Triggered = false;
+      state.h5l3SpikesVy = 0;
+      state.h5l3SpikesY = 244;
+      state.h5l4CeilingOpen = false;
+    }
+
+    function die() {
+      if (state.dead) return;
+      state.dead = true;
+      state.deaths++;
+      setTimeout(resetLevel, 500);
+    }
+
+    function moveAndCollideX(rect, dx, solids) {
+      rect.x += dx;
+      rect.wallDir = 0;
+      for (const s of solids) {
+        if (rect.x < s.x + s.w && rect.x + rect.w > s.x && rect.y < s.y + s.h && rect.y + rect.h > s.y) {
+          if (dx > 0) { rect.x = s.x - rect.w; rect.wallDir = 1; }
+          else if (dx < 0) { rect.x = s.x + s.w; rect.wallDir = -1; }
+        }
       }
     }
 
-    function showOverlay(title, desc, btnLabel = 'START GAME') {
-      running = false;
-      ovTitle.textContent = title;
-      ovDesc.textContent = desc;
-      startBtn.textContent = btnLabel;
-      renderLevels();
-      overlay.style.display = 'flex';
-    }
-
-    function startLevel(idx) {
-      loadLevel(idx);
-      overlay.style.display = 'none';
-      running = true;
-    }
-
-    function cloneLevel(idx) {
-      const src = LEVELS[idx];
-      return {
-        spawn: { ...src.spawn },
-        door: { ...src.door },
-        hint: src.hint,
-        platforms: src.platforms.map(p => ({ ...p })),
-        spikes: src.spikes.map(s => ({ ...s, revealed: !s.hidden, collapsed: false })),
-        falling: src.falling.map(f => ({ ...f })),
-        saws: src.saws.map(w => ({ ...w }))
-      };
-    }
-
-    function loadLevel(idx) {
-      levelIndex = idx;
-      levelState = cloneLevel(idx);
-      respawn(false);
-      lvlText.textContent = `LEVEL ${levelIndex + 1} / ${LEVELS.length}`;
-      msgText.textContent = levelState.hint;
-    }
-
-    function respawn(countDeath = true) {
-      if (countDeath) {
-        deaths++;
-        deathsText.textContent = `DEATHS: ${deaths}`;
-        beep(150, 0.16, 'sawtooth', 0.08);
-        shake = 0.25;
+    function moveAndCollideY(rect, dy, solids) {
+      rect.y += dy;
+      rect.grounded = false;
+      for (const s of solids) {
+        if (rect.x < s.x + s.w && rect.x + rect.w > s.x && rect.y < s.y + s.h && rect.y + rect.h > s.y) {
+          if (dy > 0) { rect.y = s.y - rect.h; rect.vy = 0; rect.grounded = true; }
+          else if (dy < 0) { rect.y = s.y + s.h; rect.vy = 0; }
+        }
       }
-      player.x = levelState.spawn.x;
-      player.y = levelState.spawn.y;
-      player.vx = 0;
-      player.vy = 0;
-      player.onGround = false;
-      player.deadTimer = 0;
-      levelState.falling.forEach(f => { f.y = f.resetY; f.vy = 0; f.triggered = false; });
-      levelState.spikes.forEach(s => { s.revealed = !s.hidden; s.collapsed = false; });
     }
 
-    function rectsOverlap(a, b) {
-      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    function update(dt) {
+      if (state.dead) return;
+      const p = state.player;
+      const inp = state.input;
+      const jumpPressed = inp.jump && !inp.prevJump;
+      inp.prevJump = inp.jump;
+
+      // House 5 Level 3: player grounded, JUMP launches spikes upward
+      if (state.house === 5 && state.level === 3 && jumpPressed && p.grounded) {
+        state.h5l3SpikesVy = -260;
+      }
+      if (state.house === 5 && state.level === 3) {
+        state.h5l3SpikesVy += 700 * dt;
+        state.h5l3SpikesY = Math.min(244, state.h5l3SpikesY + state.h5l3SpikesVy * dt);
+      }
+
+      // House 5 Level 4: JUMP flips gravity
+      if (state.house === 5 && state.level === 4 && jumpPressed) {
+        state.gravityDir *= -1;
+      }
+
+      const speed = 170;
+      p.vx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      p.vx *= speed;
+
+      const isH5L5 = state.house === 5 && state.level === 5;
+      const gravity = isH5L5 ? 680 : 920;
+      const jumpVel = isH5L5 ? -410 : -320;
+
+      if (jumpPressed && !(state.house === 5 && state.level === 3) && !(state.house === 5 && state.level === 4)) {
+        if (p.grounded) {
+          p.vy = jumpVel * state.gravityDir;
+        } else if (p.wallDir !== 0) {
+          p.vy = jumpVel * 0.92;
+          p.vx = -p.wallDir * speed * 1.15;
+        }
+      }
+
+      p.vy += gravity * dt * state.gravityDir;
+
+      const solids = state.platforms.filter(pl => {
+        if (state.house === 4 && state.level === 3 && pl.id === "midFloor" && state.h4l3OrbCollected) {
+          return false;
+        }
+        return true;
+      });
+
+      moveAndCollideX(p, p.vx * dt, solids);
+      moveAndCollideY(p, p.vy * dt, solids);
+
+      if (!isH5L5 && p.y < 0) { p.y = 0; p.vy = 0; }
+      if (p.y > canvas.height + 40 || p.y < -80) die();
+
+      // Exit check
+      const d = state.door;
+      if (p.x < d.x + d.w && p.x + p.w > d.x && p.y < d.y + d.h && p.y + p.h > d.y) {
+        if (state.level < 5) state.level++;
+        else if (state.house < 5) { state.house++; state.level = 1; }
+        else { state.house = 1; state.level = 1; }
+        resetLevel();
+      }
     }
 
-    function circleRectOverlap(cx, cy, r, rect) {
-      const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
-      const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
-      const dx = cx - closestX;
-      const dy = cy - closestY;
-      return (dx
+    function drawHUD() {
+      // Classic black 5-box level progress HUD
+      const startX = canvas.width - 5 * 18 - 14;
+      const y = 14;
+      for (let i = 1; i <= 5; i++) {
+        const x = startX + (i - 1) * 18;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#000";
+        if (i < state.level) {
+          ctx.fillStyle = "#000";
+          ctx.fillRect(x, y, 12, 12);
+        } else if (i === state.level) {
+          ctx.fillStyle = "#000";
+          ctx.fillRect(x, y, 12, 12);
+          ctx.strokeStyle = "#fff";
+          ctx.strokeRect(x + 2, y + 2, 8, 8);
+        } else {
+          ctx.strokeRect(x, y, 12, 12);
+        }
+      }
+      ctx.fillStyle = "#fff";
+      ctx.font = "12px monospace";
+      ctx.fillText(`H${state.house}-L${state.level}  D:${state.deaths}`, 14, 24);
+    }
+
+    function draw() {
+      const pal = HOUSE_PALETTES[state.house] || HOUSE_PALETTES[1];
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const pl of state.platforms) {
+        if (state.house === 4 && state.level === 3 && pl.id === "midFloor" && state.h4l3OrbCollected) continue;
+        ctx.fillStyle = pal.floor;
+        ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+      }
+
+      ctx.fillStyle = "#d0d5dd";
+      ctx.fillRect(state.door.x, state.door.y, state.door.w, state.door.h);
+
+      const p = state.player;
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+
+      drawHUD();
+    }
+
+    function bindHold(id, key) {
+      const el = document.getElementById(id);
+      const down = e => { e.preventDefault(); state.input[key] = true; };
+      const up = e => { e.preventDefault(); state.input[key] = false; };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointerleave", up);
+    }
+    bindHold("btnLeft", "left");
+    bindHold("btnRight", "right");
+    bindHold("btnJump", "jump");
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
