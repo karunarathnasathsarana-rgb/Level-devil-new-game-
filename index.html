@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - LEGS + REASSEMBLE</title>
+<title>LEVEL DEVIL - LEVEL 3 BIG GAP NEAR DOOR</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -49,7 +49,6 @@ let deaths=0,playing=false,keys={},traps=[],doorX=0,W=0,H=0,GROUND_Y=0,curLevel=
 let player={x:0,y:0,w:10,h:22,vx:0,vy:0,ground:false,dead:false,walk:0};
 let liftMode=false,liftY=0;
 let gapX=0,gapW=0,gapShifted=false;
-// ✅ පුපුරන + එකතු වෙන Phase 2ක්!
 let explodePhase='none',explodeTimer=0,spawnX=0,spawnY=0;
 function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||600);}
 function updateLevelBoxes(){for(let i=0;i<5;i++){let b=document.getElementById('box'+i);if(i<=curLevel)b.classList.add('filled');else b.classList.remove('filled');}document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);}
@@ -61,28 +60,24 @@ function resetLevel(){
   spawnX=player.x; spawnY=player.y;
   traps=[]; let posList=LEVEL_TRAPS[curLevel]||[];
   for(let p of posList){traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});}
-  gapW=W*0.10; gapX=W*0.45; gapShifted=false;
+  // ✅ LEVEL 3 - හිඩැස දෙගුණයක් ලොකුයි + Door එකට ළං වෙලා! Photo එකේ වගේ!
+  // කලින්: gapW = 10%, gapX = 45% (මැද, පොඩියි)
+  // දැන්: gapW = 20% (දෙගුණයක්!), gapX = 62% (Door එක ළඟ!)
+  // හිඩැසේ දකුණු කෙළවර 82% - Door එක 92% ළඟමයි!
+  gapW=W*0.20; gapX=W*0.62; gapShifted=false;
   updateLevelBoxes();
 }
 function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';}
 function playHouse(){curLevel=0;playing=true;document.getElementById('mapScreen').style.display='none';canvas.style.display='block';document.getElementById('hud').style.display='flex';document.getElementById('deathBadge').style.display='block';document.getElementById('controls').style.display='flex';document.getElementById('backBtn').style.display='block';resetLevel();}
-// ✅ Video එකේ වගේ පුපුරන එක!
 function die(){
   if(player.dead||!playing||exploding||liftMode) return;
   player.dead=true; exploding=true; deaths++; document.getElementById('deathTxt').textContent=deaths;
   explodePhase='explode'; explodeTimer=0;
   particles=[];
-  // Player ගේ ඇඟේ තැන් වලින් කෑලි හදනවා - ඔලුව, ඇඟ, කකුල් වලින්!
   let parts=[{dx:5,dy:2},{dx:3,dy:8},{dx:7,dy:8},{dx:2,dy:14},{dx:8,dy:14},{dx:3,dy:19},{dx:7,dy:19}];
   for(let i=0;i<18;i++){
     let base=parts[i%parts.length];
-    particles.push({
-      x:player.x+base.dx, y:player.y+base.dy,
-      vx:(Math.random()-0.5)*11, vy:Math.random()*-9-1,
-      s:Math.random()*4+2, life:1,
-      // එකතු වෙද්දි යන්න ඕන තැන - Spawn Point එකේ Player ගේ ඇඟේ තැන!
-      tx:spawnX+base.dx, ty:spawnY+base.dy
-    });
+    particles.push({x:player.x+base.dx,y:player.y+base.dy,vx:(Math.random()-0.5)*11,vy:Math.random()*-9-1,s:Math.random()*4+2,life:1,tx:spawnX+base.dx,ty:spawnY+base.dy});
   }
 }
 function enterDoor(){
@@ -101,21 +96,12 @@ function update(){
 if(exploding){
   explodeTimer++;
   if(explodePhase=='explode'){
-    // Phase 1 - කෑලි විසි වෙනවා!
     for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.45;}
-    if(explodeTimer>22){explodePhase='gather';} // 350ms විසි වෙලා...
+    if(explodeTimer>22){explodePhase='gather';}
   } else if(explodePhase=='gather'){
-    // ✅ Phase 2 - Video එකේ වගේ කෑලි ටික එකතු වෙලා Player ව හැදෙනවා!
     let done=true;
-    for(let p of particles){
-      p.x += (p.tx - p.x)*0.18;
-      p.y += (p.ty - p.y)*0.18;
-      if(Math.abs(p.tx-p.x)>2 || Math.abs(p.ty-p.y)>2) done=false;
-    }
-    if(done){
-      // කෑලි ටික එකතු වෙලා Player හැදුනා!
-      resetLevel();
-    }
+    for(let p of particles){p.x+=(p.tx-p.x)*0.18;p.y+=(p.ty-p.y)*0.18;if(Math.abs(p.tx-p.x)>2||Math.abs(p.ty-p.y)>2)done=false;}
+    if(done){resetLevel();}
   }
   return;
 }
@@ -128,6 +114,7 @@ let speed=W*0.0055;
 player.vx=0;if(keys['a']||keys['arrowleft']){player.vx=-speed;player.walk++;}if(keys['d']||keys['arrowright']){player.vx=speed;player.walk++;}
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
 player.vy+=H*0.0011;player.x+=player.vx;player.y+=player.vy;player.ground=false;
+// ✅ LEVEL 3 - මැදට ගියාපුවම එක පාරටම වමට! එක පාරයි!
 if(curLevel==2 && !gapShifted && player.x > W*0.38){gapShifted=true;gapX -= W*0.09;}
 for(let t of traps){
   if(!t.triggered && player.x > t.x - 50){t.triggered=true;t.sinking=true;}
@@ -152,17 +139,13 @@ function drawDoor(x,y,w,h){
   ctx.fillStyle='#FFE9A8';
   ctx.beginPath();ctx.moveTo(x+3,y+h);ctx.lineTo(x+3,y+w/2+2);ctx.arc(x+w/2,y+w/2+2,w/2-3,Math.PI,0);ctx.lineTo(x+w-3,y+h);ctx.closePath();ctx.fill();
 }
-// ✅ Player - පොඩි කකුල් දෙකක් එක්ක! Video එකේ වගේ!
 function drawPlayer(x,y){
   ctx.fillStyle='#000';
-  // ඔලුව
   ctx.beginPath();ctx.arc(x+5,y+2,4,0,Math.PI*2);ctx.fill();
-  // ඇඟ
   ctx.fillRect(x+2,y+6,6,9);
-  // ✅ පොඩි කකුල් දෙකක් - ඇවිදද්දි මාරුවෙන් මාරුවට හෙලවෙනවා!
   let step = player.ground && (keys['a']||keys['d']||keys['arrowleft']||keys['arrowright']) ? Math.sin(player.walk*0.6)*2 : 0;
-  ctx.fillRect(x+1,y+15,3,5+step); // වම් කකුල
-  ctx.fillRect(x+6,y+15,3,5-step); // දකුණු කකුල
+  ctx.fillRect(x+1,y+15,3,5+step);
+  ctx.fillRect(x+6,y+15,3,5-step);
 }
 function draw(){
 ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing && !liftMode && !exploding)return;
@@ -193,7 +176,6 @@ if(curLevel==2){
 }
 drawDoor(doorX,GROUND_Y-60,34,60);
 if(exploding){
-  // පුපුරන කෑලි / එකතු වෙන කෑලි
   for(let p of particles){ctx.fillStyle='#000';ctx.fillRect(p.x,p.y,p.s,p.s);}
 } else if(!player.dead){
   drawPlayer(player.x,player.y);
