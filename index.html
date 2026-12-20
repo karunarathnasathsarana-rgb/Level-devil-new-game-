@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - DOOR CORNER</title>
+<title>LEVEL DEVIL - LEGS + REASSEMBLE</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -46,36 +46,49 @@ const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 let DPR=window.devicePixelRatio||1;
 function resize(){canvas.width=innerWidth*DPR;canvas.height=innerHeight*DPR;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';}addEventListener('resize',resize);resize();
 let deaths=0,playing=false,keys={},traps=[],doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,exploding=false,particles=[];
-let player={x:0,y:0,w:10,h:20,vx:0,vy:0,ground:false,dead:false};
+let player={x:0,y:0,w:10,h:22,vx:0,vy:0,ground:false,dead:false,walk:0};
 let liftMode=false,liftY=0;
+let gapX=0,gapW=0,gapShifted=false;
+// ✅ පුපුරන + එකතු වෙන Phase 2ක්!
+let explodePhase='none',explodeTimer=0,spawnX=0,spawnY=0;
 function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||600);}
 function updateLevelBoxes(){for(let i=0;i<5;i++){let b=document.getElementById('box'+i);if(i<=curLevel)b.classList.add('filled');else b.classList.remove('filled');}document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);}
-const LEVEL_TRAPS=[[0.48],[0.52,0.78],[0.35],[0.55],[0.42]];
+const LEVEL_TRAPS=[[0.48],[0.52,0.78],[],[0.55],[0.42]];
 function resetLevel(){
-  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68;
-  // ✅ Door එක තව අයිනට! කලින් W-90 -> දැන් W-42! අයිනටම ඇලවෙලා!
-  doorX=W-42;
-  exploding=false; particles=[]; liftMode=false; liftY=0;
-  player.x=W*0.08; player.y=GROUND_Y-20; player.vx=0; player.vy=0; player.dead=false;
-  traps=[]; let posList=LEVEL_TRAPS[curLevel]||[0.48];
+  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68; doorX=W-42;
+  exploding=false; particles=[]; liftMode=false; liftY=0; explodePhase='none';
+  player.x=W*0.08; player.y=GROUND_Y-22; player.vx=0; player.vy=0; player.dead=false; player.walk=0;
+  spawnX=player.x; spawnY=player.y;
+  traps=[]; let posList=LEVEL_TRAPS[curLevel]||[];
   for(let p of posList){traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});}
+  gapW=W*0.10; gapX=W*0.45; gapShifted=false;
   updateLevelBoxes();
 }
 function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';}
 function playHouse(){curLevel=0;playing=true;document.getElementById('mapScreen').style.display='none';canvas.style.display='block';document.getElementById('hud').style.display='flex';document.getElementById('deathBadge').style.display='block';document.getElementById('controls').style.display='flex';document.getElementById('backBtn').style.display='block';resetLevel();}
+// ✅ Video එකේ වගේ පුපුරන එක!
 function die(){
   if(player.dead||!playing||exploding||liftMode) return;
   player.dead=true; exploding=true; deaths++; document.getElementById('deathTxt').textContent=deaths;
+  explodePhase='explode'; explodeTimer=0;
   particles=[];
-  for(let i=0;i<16;i++){particles.push({x:player.x+5,y:player.y+10,vx:(Math.random()-0.5)*14,vy:Math.random()*-12-2,s:Math.random()*6+3,life:1});}
-  setTimeout(()=>{resetLevel();},250);
+  // Player ගේ ඇඟේ තැන් වලින් කෑලි හදනවා - ඔලුව, ඇඟ, කකුල් වලින්!
+  let parts=[{dx:5,dy:2},{dx:3,dy:8},{dx:7,dy:8},{dx:2,dy:14},{dx:8,dy:14},{dx:3,dy:19},{dx:7,dy:19}];
+  for(let i=0;i<18;i++){
+    let base=parts[i%parts.length];
+    particles.push({
+      x:player.x+base.dx, y:player.y+base.dy,
+      vx:(Math.random()-0.5)*11, vy:Math.random()*-9-1,
+      s:Math.random()*4+2, life:1,
+      // එකතු වෙද්දි යන්න ඕන තැන - Spawn Point එකේ Player ගේ ඇඟේ තැන!
+      tx:spawnX+base.dx, ty:spawnY+base.dy
+    });
+  }
 }
 function enterDoor(){
   if(liftMode) return;
   liftMode=true; playing=false;
-  player.x=doorX+12;
-  player.y=GROUND_Y-20;
-  liftY=0;
+  player.x=doorX+12; player.y=GROUND_Y-22; liftY=0;
 }
 function finishLift(){
   if(curLevel<4){curLevel++;playing=true;resetLevel();showToast('LEVEL '+(curLevel+1),600);}
@@ -85,24 +98,47 @@ addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('
 function bind(id,dn,up){let el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();dn()},{passive:false});el.addEventListener('touchend',e=>{e.preventDefault();up()});el.addEventListener('mousedown',dn);el.addEventListener('mouseup',up);}
 bind('left',()=>keys['a']=true,()=>keys['a']=false);bind('right',()=>keys['d']=true,()=>keys['d']=false);bind('jump',()=>{if(player.ground && !liftMode){player.vy=-H*0.021;player.ground=false;}},()=>{});
 function update(){
-if(exploding){for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.6;p.life-=0.08;}return;}
+if(exploding){
+  explodeTimer++;
+  if(explodePhase=='explode'){
+    // Phase 1 - කෑලි විසි වෙනවා!
+    for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.45;}
+    if(explodeTimer>22){explodePhase='gather';} // 350ms විසි වෙලා...
+  } else if(explodePhase=='gather'){
+    // ✅ Phase 2 - Video එකේ වගේ කෑලි ටික එකතු වෙලා Player ව හැදෙනවා!
+    let done=true;
+    for(let p of particles){
+      p.x += (p.tx - p.x)*0.18;
+      p.y += (p.ty - p.y)*0.18;
+      if(Math.abs(p.tx-p.x)>2 || Math.abs(p.ty-p.y)>2) done=false;
+    }
+    if(done){
+      // කෑලි ටික එකතු වෙලා Player හැදුනා!
+      resetLevel();
+    }
+  }
+  return;
+}
 if(liftMode){
   if(liftY < 62){liftY += H*0.005;player.y += H*0.005;} else {finishLift();}
   return;
 }
 if(!playing||player.dead)return;
 let speed=W*0.0055;
-player.vx=0;if(keys['a']||keys['arrowleft'])player.vx=-speed;if(keys['d']||keys['arrowright'])player.vx=speed;
+player.vx=0;if(keys['a']||keys['arrowleft']){player.vx=-speed;player.walk++;}if(keys['d']||keys['arrowright']){player.vx=speed;player.walk++;}
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
 player.vy+=H*0.0011;player.x+=player.vx;player.y+=player.vy;player.ground=false;
+if(curLevel==2 && !gapShifted && player.x > W*0.38){gapShifted=true;gapX -= W*0.09;}
 for(let t of traps){
   if(!t.triggered && player.x > t.x - 50){t.triggered=true;t.sinking=true;}
   if(t.sinking && t.sunk < H*0.20){t.sunk += H*0.009;}
 }
 let onTrap=null;
 for(let t of traps){if(player.x+player.w>t.x && player.x<t.x+t.w){onTrap=t;break;}}
+let overGap = (curLevel==2 && player.x+player.w>gapX && player.x<gapX+gapW);
 if(player.y+player.h>=GROUND_Y && player.y+player.h<=GROUND_Y+H*0.05 && player.vy>=0){
-  if(onTrap){
+  if(overGap){player.ground=false;}
+  else if(onTrap){
     if(onTrap.sinking){player.y=GROUND_Y+onTrap.sunk-player.h;if(onTrap.sunk>H*0.08) die();}
     else{player.y=GROUND_Y-player.h;player.vy=0;player.ground=true;}
   } else {player.y=GROUND_Y-player.h;player.vy=0;player.ground=true;}
@@ -116,34 +152,51 @@ function drawDoor(x,y,w,h){
   ctx.fillStyle='#FFE9A8';
   ctx.beginPath();ctx.moveTo(x+3,y+h);ctx.lineTo(x+3,y+w/2+2);ctx.arc(x+w/2,y+w/2+2,w/2-3,Math.PI,0);ctx.lineTo(x+w-3,y+h);ctx.closePath();ctx.fill();
 }
+// ✅ Player - පොඩි කකුල් දෙකක් එක්ක! Video එකේ වගේ!
+function drawPlayer(x,y){
+  ctx.fillStyle='#000';
+  // ඔලුව
+  ctx.beginPath();ctx.arc(x+5,y+2,4,0,Math.PI*2);ctx.fill();
+  // ඇඟ
+  ctx.fillRect(x+2,y+6,6,9);
+  // ✅ පොඩි කකුල් දෙකක් - ඇවිදද්දි මාරුවෙන් මාරුවට හෙලවෙනවා!
+  let step = player.ground && (keys['a']||keys['d']||keys['arrowleft']||keys['arrowright']) ? Math.sin(player.walk*0.6)*2 : 0;
+  ctx.fillRect(x+1,y+15,3,5+step); // වම් කකුල
+  ctx.fillRect(x+6,y+15,3,5-step); // දකුණු කකුල
+}
 function draw(){
 ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing && !liftMode && !exploding)return;
 if(W==0) return;
 ctx.fillStyle='#7A3E00';ctx.fillRect(0,0,W,H);
 if(liftMode){
   drawDoor(doorX,GROUND_Y-60+liftY,34,60);
-  ctx.fillStyle='#000';
-  ctx.fillRect(player.x,player.y,10,20);
-  ctx.beginPath();ctx.arc(player.x+5,player.y+2,4,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
-  ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
+  drawPlayer(player.x,player.y);
+  ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
   return;
 }
-ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
-ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
-for(let t of traps){
-  if(t.sinking){
-    ctx.fillStyle='#7A3E00';ctx.fillRect(t.x,GROUND_Y,t.w,t.sunk);
-    ctx.fillStyle='#FF8C00';ctx.fillRect(t.x,GROUND_Y+t.sunk,t.w,H-GROUND_Y-t.sunk);
+if(curLevel==2){
+  ctx.fillStyle='#FF8C00';
+  ctx.fillRect(0,GROUND_Y,gapX,H-GROUND_Y);
+  ctx.fillRect(gapX+gapW,GROUND_Y,W-(gapX+gapW),H-GROUND_Y);
+  ctx.fillStyle='#FFB84D';
+  ctx.fillRect(0,GROUND_Y,gapX,4);
+  ctx.fillRect(gapX+gapW,GROUND_Y,W-(gapX+gapW),4);
+} else {
+  ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
+  for(let t of traps){
+    if(t.sinking){
+      ctx.fillStyle='#7A3E00';ctx.fillRect(t.x,GROUND_Y,t.w,t.sunk);
+      ctx.fillStyle='#FF8C00';ctx.fillRect(t.x,GROUND_Y+t.sunk,t.w,H-GROUND_Y-t.sunk);
+    }
   }
 }
 drawDoor(doorX,GROUND_Y-60,34,60);
 if(exploding){
-  for(let p of particles){ctx.fillStyle='rgba(0,0,0,'+Math.max(p.life,0)+')';ctx.fillRect(p.x,p.y,p.s,p.s);}
+  // පුපුරන කෑලි / එකතු වෙන කෑලි
+  for(let p of particles){ctx.fillStyle='#000';ctx.fillRect(p.x,p.y,p.s,p.s);}
 } else if(!player.dead){
-  ctx.fillStyle='#000';
-  ctx.fillRect(player.x,player.y,10,20);
-  ctx.beginPath();ctx.arc(player.x+5,player.y+2,4,0,Math.PI*2);ctx.fill();
+  drawPlayer(player.x,player.y);
 }
 }
 function loop(){update();draw();requestAnimationFrame(loop);}loop();
