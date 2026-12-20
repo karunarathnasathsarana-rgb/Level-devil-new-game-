@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL</title>
+<title>LEVEL DEVIL - HOUSE 1 LEVEL 2</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -45,15 +45,26 @@ body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
 const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 let DPR=window.devicePixelRatio||1;
 function resize(){canvas.width=innerWidth*DPR;canvas.height=innerHeight*DPR;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';}addEventListener('resize',resize);resize();
-let deaths=0,playing=false,keys={},trap=null,doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,exploding=false,particles=[];
+let deaths=0,playing=false,keys={},traps=[],doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,exploding=false,particles=[];
 let player={x:0,y:0,w:10,h:20,vx:0,vy:0,ground:false,dead:false};
 function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||600);}
 function updateLevelBoxes(){for(let i=0;i<5;i++){let b=document.getElementById('box'+i);if(i<=curLevel)b.classList.add('filled');else b.classList.remove('filled');}document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);}
+// ✅ LEVEL WISE TRAPS - Level 1 = 1 Trap, Level 2 = 2 Traps!
+const LEVEL_TRAPS=[
+  [0.48],            // LEVEL 1 - 1 Trap එකයි
+  [0.52, 0.78],      // ✅ LEVEL 2 - Trap 2ක්! එකක් Door එකට දුරින්, අනික Door එක ළඟින්ම!
+  [0.35],            // LEVEL 3 - තාම 1 Trap (ඊළඟට හදමු)
+  [0.55],            // LEVEL 4
+  [0.42]             // LEVEL 5
+];
 function resetLevel(){
   W=innerWidth; H=innerHeight; GROUND_Y=H*0.68; doorX=W-90; exploding=false; particles=[];
   player.x=W*0.08; player.y=GROUND_Y-20; player.vx=0; player.vy=0; player.dead=false;
-  let trapPos=[0.48,0.60,0.35,0.55,0.42][curLevel]||0.48;
-  trap={x:W*trapPos,w:W*0.08,sinking:false,sunk:0,triggered:false};
+  traps=[];
+  let posList=LEVEL_TRAPS[curLevel]||[0.48];
+  for(let p of posList){
+    traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});
+  }
   updateLevelBoxes();
 }
 function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';}
@@ -80,12 +91,16 @@ let speed=W*0.0055;
 player.vx=0;if(keys['a']||keys['arrowleft'])player.vx=-speed;if(keys['d']||keys['arrowright'])player.vx=speed;
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
 player.vy+=H*0.0011;player.x+=player.vx;player.y+=player.vy;player.ground=false;
-if(!trap.triggered && player.x > trap.x - 50){trap.triggered=true;trap.sinking=true;}
-if(trap.sinking && trap.sunk < H*0.20){trap.sunk += H*0.009;}
-let onTrap = player.x+player.w>trap.x && player.x<trap.x+trap.w;
+// ✅ Trap 2ක්ම Check කරනවා - එක එක ළං වුනාම විතරයි ඒක බහින්නෙ!
+for(let t of traps){
+  if(!t.triggered && player.x > t.x - 50){t.triggered=true;t.sinking=true;}
+  if(t.sinking && t.sunk < H*0.20){t.sunk += H*0.009;}
+}
+let onTrap=null;
+for(let t of traps){if(player.x+player.w>t.x && player.x<t.x+t.w){onTrap=t;break;}}
 if(player.y+player.h>=GROUND_Y && player.y+player.h<=GROUND_Y+H*0.05 && player.vy>=0){
   if(onTrap){
-    if(trap.sinking){player.y=GROUND_Y+trap.sunk-player.h;if(trap.sunk>H*0.08) die();}
+    if(onTrap.sinking){player.y=GROUND_Y+onTrap.sunk-player.h;if(onTrap.sunk>H*0.08) die();}
     else{player.y=GROUND_Y-player.h;player.vy=0;player.ground=true;}
   } else {player.y=GROUND_Y-player.h;player.vy=0;player.ground=true;}
 }
@@ -104,9 +119,12 @@ if(W==0) return;
 ctx.fillStyle='#7A3E00';ctx.fillRect(0,0,W,H);
 ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
 ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
-if(trap && trap.sinking){
-  ctx.fillStyle='#7A3E00';ctx.fillRect(trap.x,GROUND_Y,trap.w,trap.sunk);
-  ctx.fillStyle='#FF8C00';ctx.fillRect(trap.x,GROUND_Y+trap.sunk,trap.w,H-GROUND_Y-trap.sunk);
+// Trap ටික - පේන්නෙ නෑ, ගිලා බහිද්දි විතරයි හිඩැස පේන්නෙ!
+for(let t of traps){
+  if(t.sinking){
+    ctx.fillStyle='#7A3E00';ctx.fillRect(t.x,GROUND_Y,t.w,t.sunk);
+    ctx.fillStyle='#FF8C00';ctx.fillRect(t.x,GROUND_Y+t.sunk,t.w,H-GROUND_Y-t.sunk);
+  }
 }
 drawDoor(doorX,GROUND_Y-60,34,60);
 if(exploding){
