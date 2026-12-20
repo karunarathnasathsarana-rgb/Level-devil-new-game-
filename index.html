@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - HOUSE 1 LEVEL 2</title>
+<title>LEVEL DEVIL - DOOR CORNER</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -47,51 +47,54 @@ let DPR=window.devicePixelRatio||1;
 function resize(){canvas.width=innerWidth*DPR;canvas.height=innerHeight*DPR;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';}addEventListener('resize',resize);resize();
 let deaths=0,playing=false,keys={},traps=[],doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,exploding=false,particles=[];
 let player={x:0,y:0,w:10,h:20,vx:0,vy:0,ground:false,dead:false};
+let liftMode=false,liftY=0;
 function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||600);}
 function updateLevelBoxes(){for(let i=0;i<5;i++){let b=document.getElementById('box'+i);if(i<=curLevel)b.classList.add('filled');else b.classList.remove('filled');}document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);}
-// ✅ LEVEL WISE TRAPS - Level 1 = 1 Trap, Level 2 = 2 Traps!
-const LEVEL_TRAPS=[
-  [0.48],            // LEVEL 1 - 1 Trap එකයි
-  [0.52, 0.78],      // ✅ LEVEL 2 - Trap 2ක්! එකක් Door එකට දුරින්, අනික Door එක ළඟින්ම!
-  [0.35],            // LEVEL 3 - තාම 1 Trap (ඊළඟට හදමු)
-  [0.55],            // LEVEL 4
-  [0.42]             // LEVEL 5
-];
+const LEVEL_TRAPS=[[0.48],[0.52,0.78],[0.35],[0.55],[0.42]];
 function resetLevel(){
-  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68; doorX=W-90; exploding=false; particles=[];
+  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68;
+  // ✅ Door එක තව අයිනට! කලින් W-90 -> දැන් W-42! අයිනටම ඇලවෙලා!
+  doorX=W-42;
+  exploding=false; particles=[]; liftMode=false; liftY=0;
   player.x=W*0.08; player.y=GROUND_Y-20; player.vx=0; player.vy=0; player.dead=false;
-  traps=[];
-  let posList=LEVEL_TRAPS[curLevel]||[0.48];
-  for(let p of posList){
-    traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});
-  }
+  traps=[]; let posList=LEVEL_TRAPS[curLevel]||[0.48];
+  for(let p of posList){traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});}
   updateLevelBoxes();
 }
 function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';}
 function playHouse(){curLevel=0;playing=true;document.getElementById('mapScreen').style.display='none';canvas.style.display='block';document.getElementById('hud').style.display='flex';document.getElementById('deathBadge').style.display='block';document.getElementById('controls').style.display='flex';document.getElementById('backBtn').style.display='block';resetLevel();}
 function die(){
-  if(player.dead||!playing||exploding) return;
+  if(player.dead||!playing||exploding||liftMode) return;
   player.dead=true; exploding=true; deaths++; document.getElementById('deathTxt').textContent=deaths;
   particles=[];
   for(let i=0;i<16;i++){particles.push({x:player.x+5,y:player.y+10,vx:(Math.random()-0.5)*14,vy:Math.random()*-12-2,s:Math.random()*6+3,life:1});}
   setTimeout(()=>{resetLevel();},250);
 }
-function winLevel(){
-  if(!playing||exploding) return;
-  if(curLevel<4){curLevel++;resetLevel();showToast('LEVEL '+(curLevel+1),600);}
+function enterDoor(){
+  if(liftMode) return;
+  liftMode=true; playing=false;
+  player.x=doorX+12;
+  player.y=GROUND_Y-20;
+  liftY=0;
+}
+function finishLift(){
+  if(curLevel<4){curLevel++;playing=true;resetLevel();showToast('LEVEL '+(curLevel+1),600);}
   else{showToast('🏠 HOUSE 1 CLEAR!',800);setTimeout(()=>{goToMap();},800);}
 }
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function bind(id,dn,up){let el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();dn()},{passive:false});el.addEventListener('touchend',e=>{e.preventDefault();up()});el.addEventListener('mousedown',dn);el.addEventListener('mouseup',up);}
-bind('left',()=>keys['a']=true,()=>keys['a']=false);bind('right',()=>keys['d']=true,()=>keys['d']=false);bind('jump',()=>{if(player.ground){player.vy=-H*0.021;player.ground=false;}},()=>{});
+bind('left',()=>keys['a']=true,()=>keys['a']=false);bind('right',()=>keys['d']=true,()=>keys['d']=false);bind('jump',()=>{if(player.ground && !liftMode){player.vy=-H*0.021;player.ground=false;}},()=>{});
 function update(){
-if(!playing||player.dead && !exploding)return;
 if(exploding){for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.6;p.life-=0.08;}return;}
+if(liftMode){
+  if(liftY < 62){liftY += H*0.005;player.y += H*0.005;} else {finishLift();}
+  return;
+}
+if(!playing||player.dead)return;
 let speed=W*0.0055;
 player.vx=0;if(keys['a']||keys['arrowleft'])player.vx=-speed;if(keys['d']||keys['arrowright'])player.vx=speed;
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
 player.vy+=H*0.0011;player.x+=player.vx;player.y+=player.vy;player.ground=false;
-// ✅ Trap 2ක්ම Check කරනවා - එක එක ළං වුනාම විතරයි ඒක බහින්නෙ!
 for(let t of traps){
   if(!t.triggered && player.x > t.x - 50){t.triggered=true;t.sinking=true;}
   if(t.sinking && t.sunk < H*0.20){t.sunk += H*0.009;}
@@ -105,7 +108,7 @@ if(player.y+player.h>=GROUND_Y && player.y+player.h<=GROUND_Y+H*0.05 && player.v
   } else {player.y=GROUND_Y-player.h;player.vy=0;player.ground=true;}
 }
 if(player.y>H) die();
-if(player.x+player.w>doorX && player.x<doorX+34 && player.y+player.h>GROUND_Y-60) winLevel();
+if(player.x+player.w>doorX && player.x<doorX+34 && player.y+player.h>GROUND_Y-60) enterDoor();
 }
 function drawDoor(x,y,w,h){
   ctx.fillStyle='#5A2E12';
@@ -114,12 +117,20 @@ function drawDoor(x,y,w,h){
   ctx.beginPath();ctx.moveTo(x+3,y+h);ctx.lineTo(x+3,y+w/2+2);ctx.arc(x+w/2,y+w/2+2,w/2-3,Math.PI,0);ctx.lineTo(x+w-3,y+h);ctx.closePath();ctx.fill();
 }
 function draw(){
-ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing)return;
+ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing && !liftMode && !exploding)return;
 if(W==0) return;
 ctx.fillStyle='#7A3E00';ctx.fillRect(0,0,W,H);
+if(liftMode){
+  drawDoor(doorX,GROUND_Y-60+liftY,34,60);
+  ctx.fillStyle='#000';
+  ctx.fillRect(player.x,player.y,10,20);
+  ctx.beginPath();ctx.arc(player.x+5,player.y+2,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
+  return;
+}
 ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
 ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
-// Trap ටික - පේන්නෙ නෑ, ගිලා බහිද්දි විතරයි හිඩැස පේන්නෙ!
 for(let t of traps){
   if(t.sinking){
     ctx.fillStyle='#7A3E00';ctx.fillRect(t.x,GROUND_Y,t.w,t.sunk);
