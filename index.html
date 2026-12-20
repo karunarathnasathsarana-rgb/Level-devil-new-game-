@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - FIXED PLAYER + DOOR</title>
+<title>LEVEL DEVIL - LEVEL INDICATOR</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -14,10 +14,17 @@ body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
 .house.start{background:#FFE600;color:#5A2E12}
 .house small{position:absolute;bottom:-17px;left:-12px;right:-12px;text-align:center;font-size:9px;color:#5A2E12;font-weight:bold}
 #gameCanvas{position:fixed;inset:0;width:100vw;height:100vh;display:none;z-index:5;background:#7A3E00}
+#toast{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:60;display:none;background:rgba(0,0,0,.85);color:#FFE600;padding:14px 22px;border-radius:14px;font-size:18px;font-weight:900;text-align:center}
 #devilEyes{position:fixed;inset:0;display:none;z-index:35;background:#8B0000;align-items:center;justify-content:center;flex-direction:column;color:#fff}
 #devilEyes .eyes{font-size:70px}
-#hud{position:fixed;top:10px;left:10px;z-index:40;display:none;gap:6px}
-#hud span{background:rgba(90,0,0,.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:bold}
+/* ✅ HUD - උඩ මැද Level කොටු 5ක් */
+#hud{position:fixed;top:10px;left:0;right:0;z-index:40;display:none;justify-content:center;align-items:center;gap:8px;pointer-events:none}
+#hud .lvlLabel{background:rgba(90,0,0,.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:bold}
+#levelBoxes{display:flex;gap:5px;background:rgba(0,0,0,.45);padding:6px 8px;border-radius:10px}
+/* ✅ පොඩි කළු කොටු - තද කළු = පහු කරපු + ඉන්න Level, හිස් = ඉතුරු Level */
+.lvlBox{width:16px;height:16px;border:2px solid #000;background:transparent;border-radius:3px}
+.lvlBox.filled{background:#000}
+#deathBadge{position:fixed;top:10px;left:10px;z-index:41;display:none;background:rgba(90,0,0,.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:bold}
 #backBtn{position:fixed;top:10px;right:10px;z-index:40;display:none;background:#5A0000;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:bold}
 #controls{position:fixed;bottom:14px;left:0;right:0;display:none;justify-content:space-between;padding:0 14px;z-index:40}
 .cBtn{width:64px;height:48px;background:rgba(255,140,0,.25);border:2px solid #FF8C00;color:#FFC866;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:8px}
@@ -27,37 +34,71 @@ body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
 <body>
 <div id="mapScreen"><div id="mapTop">LEVEL DEVIL</div><div id="mapArea">
 <div class="house start" style="left:8%;top:55%" onclick="playHouse(0)">1<small>HOUSE 1</small></div>
-<div class="house" style="left:28%;top:30%" onclick="alert('House 2 Coming Soon!')">2<small>HOUSE 2</small></div>
-<div class="house" style="left:48%;top:58%" onclick="alert('House 3 Coming Soon!')">3<small>HOUSE 3</small></div>
-<div class="house" style="left:68%;top:32%" onclick="alert('House 4 Coming Soon!')">4<small>HOUSE 4</small></div>
-<div class="house" style="left:85%;top:55%" onclick="alert('House 5 Coming Soon!')">5<small>HOUSE 5</small></div>
+<div class="house" style="left:28%;top:30%" onclick="showToast('House 2 Coming Soon!')">2<small>HOUSE 2</small></div>
+<div class="house" style="left:48%;top:58%" onclick="showToast('House 3 Coming Soon!')">3<small>HOUSE 3</small></div>
+<div class="house" style="left:68%;top:32%" onclick="showToast('House 4 Coming Soon!')">4<small>HOUSE 4</small></div>
+<div class="house" style="left:85%;top:55%" onclick="showToast('House 5 Coming Soon!')">5<small>HOUSE 5</small></div>
 </div></div>
 <canvas id="gameCanvas"></canvas>
+<div id="toast"></div>
 <div id="devilEyes"><div class="eyes">👁️&nbsp;&nbsp;👁️</div><div style="margin-top:16px;letter-spacing:2px">TAP TO RETRY</div></div>
-<div id="hud"><span>HOUSE 1 - LEVEL 1</span><span>💀 <b id="deathTxt">0</b></span></div>
+<!-- ✅ උඩ මැද - Level කොටු 5ක් -->
+<div id="hud">
+  <span class="lvlLabel" id="lvlTxt">LEVEL 1</span>
+  <div id="levelBoxes">
+    <div class="lvlBox" id="box0"></div>
+    <div class="lvlBox" id="box1"></div>
+    <div class="lvlBox" id="box2"></div>
+    <div class="lvlBox" id="box3"></div>
+    <div class="lvlBox" id="box4"></div>
+  </div>
+</div>
+<div id="deathBadge">💀 <b id="deathTxt">0</b></div>
 <button id="backBtn" onclick="goToMap()">◀ MAP</button>
 <div id="controls"><div style="display:flex;gap:8px"><div class="cBtn" id="left">◀</div><div class="cBtn" id="right">▶</div></div><div class="jBtn" id="jump">▲</div></div>
 <script>
 const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
 let DPR=window.devicePixelRatio||1;
 function resize(){canvas.width=innerWidth*DPR;canvas.height=innerHeight*DPR;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';}addEventListener('resize',resize);resize();
-let deaths=0,playing=false,keys={},trap=null,doorX=0,W=0,H=0,GROUND_Y=0;
+let deaths=0,playing=false,keys={},trap=null,doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,levelChanging=false;
 let player={x:0,y:0,w:10,h:20,vx:0,vy:0,ground:false,dead:false};
-function resetLevel(){
-  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68; doorX=W-90;
-  player.x=W*0.08; player.y=GROUND_Y-20; player.vx=0; player.vy=0; player.dead=false;
-  trap={x:W*0.48,w:W*0.08,sinking:false,sunk:0,triggered:false};
+function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||900);}
+// ✅ Level කොටු Update කරන Function එක
+// ඉන්න Level එකයි, පහු කරපු Level ටිකයි තද කළු, ඉතුරු ටික හිස්!
+function updateLevelBoxes(){
+  for(let i=0;i<5;i++){
+    let box=document.getElementById('box'+i);
+    if(i<=curLevel){box.classList.add('filled');} // 0,1,2... curLevel වෙනකන් තද කළු
+    else{box.classList.remove('filled');} // ඉතුරු ටික හිස්
+  }
+  document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);
 }
-function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';document.getElementById('devilEyes').style.display='none';}
-function playHouse(){playing=true;document.getElementById('mapScreen').style.display='none';canvas.style.display='block';document.getElementById('hud').style.display='flex';document.getElementById('controls').style.display='flex';document.getElementById('backBtn').style.display='block';resetLevel();}
-function die(){if(player.dead||!playing)return;player.dead=true;deaths++;document.getElementById('deathTxt').textContent=deaths;let e=document.getElementById('devilEyes');e.style.display='flex';setTimeout(()=>{e.style.display='none';resetLevel();},900);}
-function winLevel(){alert('🎉 LEVEL 1 CLEAR!');goToMap();}
+function resetLevel(){
+  W=innerWidth; H=innerHeight; GROUND_Y=H*0.68; doorX=W-90; levelChanging=false;
+  player.x=W*0.08; player.y=GROUND_Y-20; player.vx=0; player.vy=0; player.dead=false;
+  let trapPos=[0.48,0.60,0.35,0.55,0.42][curLevel]||0.48;
+  trap={x:W*trapPos,w:W*0.08,sinking:false,sunk:0,triggered:false};
+  updateLevelBoxes();
+}
+function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';document.getElementById('devilEyes').style.display='none';}
+function playHouse(){curLevel=0;playing=true;document.getElementById('mapScreen').style.display='none';canvas.style.display='block';document.getElementById('hud').style.display='flex';document.getElementById('deathBadge').style.display='block';document.getElementById('controls').style.display='flex';document.getElementById('backBtn').style.display='block';resetLevel();}
+function die(){if(player.dead||!playing||levelChanging)return;player.dead=true;deaths++;document.getElementById('deathTxt').textContent=deaths;let e=document.getElementById('devilEyes');e.style.display='flex';setTimeout(()=>{e.style.display='none';resetLevel();},900);}
+function winLevel(){
+  if(levelChanging) return; levelChanging=true; playing=false;
+  if(curLevel<4){
+    showToast('🎉 LEVEL '+(curLevel+1)+' CLEAR!',900);
+    setTimeout(()=>{curLevel++;playing=true;resetLevel();},900);
+  } else {
+    showToast('🏠 HOUSE 1 CLEAR! 🔥',1000);
+    setTimeout(()=>{goToMap();},1000);
+  }
+}
 document.getElementById('devilEyes').addEventListener('click',()=>{document.getElementById('devilEyes').style.display='none';resetLevel();});
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function bind(id,dn,up){let el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();dn()},{passive:false});el.addEventListener('touchend',e=>{e.preventDefault();up()});el.addEventListener('mousedown',dn);el.addEventListener('mouseup',up);}
 bind('left',()=>keys['a']=true,()=>keys['a']=false);bind('right',()=>keys['d']=true,()=>keys['d']=false);bind('jump',()=>{if(player.ground){player.vy=-H*0.021;player.ground=false;}},()=>{});
 function update(){
-if(!playing||player.dead)return;
+if(!playing||player.dead||levelChanging)return;
 let speed=W*0.0055;
 player.vx=0;if(keys['a']||keys['arrowleft'])player.vx=-speed;if(keys['d']||keys['arrowright'])player.vx=speed;
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
@@ -75,40 +116,27 @@ if(player.y>H) die();
 if(player.x+player.w>doorX && player.x<doorX+34 && player.y+player.h>GROUND_Y-60) winLevel();
 }
 function drawDoor(x,y,w,h){
-  // ✅ DOOR - ඔයා එවපු විදියටම උඩ රවුම් කොත්තු Shape එක!
-  // ගෙදර Shape එකමයි! උඩ Arc එකක්, යට කොටුවක්!
-  ctx.fillStyle='#5A2E12'; // තද දුඹුරු Outline
-  ctx.beginPath();
-  ctx.moveTo(x,y+h);
-  ctx.lineTo(x,y+w/2);
-  ctx.arc(x+w/2,y+w/2,w/2,Math.PI,0);
-  ctx.lineTo(x+w,y+h);
-  ctx.closePath();ctx.fill();
-  ctx.fillStyle='#FFE9A8'; // ඇතුල ලා කහ - ගෙදර පාටම!
-  ctx.beginPath();
-  ctx.moveTo(x+3,y+h);
-  ctx.lineTo(x+3,y+w/2+2);
-  ctx.arc(x+w/2,y+w/2+2,w/2-3,Math.PI,0);
-  ctx.lineTo(x+w-3,y+h);
-  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#5A2E12';
+  ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,y+w/2);ctx.arc(x+w/2,y+w/2,w/2,Math.PI,0);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#FFE9A8';
+  ctx.beginPath();ctx.moveTo(x+3,y+h);ctx.lineTo(x+3,y+w/2+2);ctx.arc(x+w/2,y+w/2+2,w/2-3,Math.PI,0);ctx.lineTo(x+w-3,y+h);ctx.closePath();ctx.fill();
 }
 function draw(){
-ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing)return;
+ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!playing && !levelChanging)return;
+if(W==0) return;
 ctx.fillStyle='#7A3E00';ctx.fillRect(0,0,W,H);
-if(trap.triggered){ctx.fillStyle='#8B0000';ctx.fillRect(0,0,W,56);ctx.fillStyle='#FF0000';ctx.beginPath();ctx.ellipse(W*0.35,28,30,10,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(W*0.65,28,30,10,0,0,Math.PI*2);ctx.fill();}
+if(trap && trap.triggered){ctx.fillStyle='#8B0000';ctx.fillRect(0,0,W,56);ctx.fillStyle='#FF0000';ctx.beginPath();ctx.ellipse(W*0.35,28,30,10,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(W*0.65,28,30,10,0,0,Math.PI*2);ctx.fill();}
 ctx.fillStyle='#FF8C00';ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
 ctx.fillStyle='#FFB84D';ctx.fillRect(0,GROUND_Y,W,4);
-if(trap.sinking){
+if(trap && trap.sinking){
   ctx.fillStyle='#7A3E00';ctx.fillRect(trap.x,GROUND_Y,trap.w,trap.sunk);
   ctx.fillStyle='#FF8C00';ctx.fillRect(trap.x,GROUND_Y+trap.sunk,trap.w,H-GROUND_Y-trap.sunk);
 }
-// ✅ Door - කොත්තු Shape එකෙන්!
 drawDoor(doorX,GROUND_Y-60,34,60);
-// ✅ Player - කලින් හිටපු විදියටම! පොඩි කළු ඉර වගේ, ඇස් නෑ, ලොකු නෑ!
 if(!player.dead){
   ctx.fillStyle='#000';
-  ctx.fillRect(player.x,player.y,10,20); // පොඩි කළු ඇඟ
-  ctx.beginPath();ctx.arc(player.x+5,player.y+2,4,0,Math.PI*2);ctx.fill(); // පොඩි ඔලුව
+  ctx.fillRect(player.x,player.y,10,20);
+  ctx.beginPath();ctx.arc(player.x+5,player.y+2,4,0,Math.PI*2);ctx.fill();
 }
 }
 function loop(){update();draw();requestAnimationFrame(loop);}loop();
