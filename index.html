@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LEVEL DEVIL - LEVEL 3 BIG GAP NEAR DOOR</title>
+<title>LEVEL DEVIL - LEVEL 3 GAP MOVES</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#7A3E00;font-family:Arial;overflow:hidden;touch-action:none}
@@ -48,7 +48,7 @@ function resize(){canvas.width=innerWidth*DPR;canvas.height=innerHeight*DPR;canv
 let deaths=0,playing=false,keys={},traps=[],doorX=0,W=0,H=0,GROUND_Y=0,curLevel=0,exploding=false,particles=[];
 let player={x:0,y:0,w:10,h:22,vx:0,vy:0,ground:false,dead:false,walk:0};
 let liftMode=false,liftY=0;
-let gapX=0,gapW=0,gapShifted=false;
+let gapX=0,gapW=0,gapTarget=0,gapMoving=false;
 let explodePhase='none',explodeTimer=0,spawnX=0,spawnY=0;
 function showToast(msg,ms){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>{t.style.display='none';},ms||600);}
 function updateLevelBoxes(){for(let i=0;i<5;i++){let b=document.getElementById('box'+i);if(i<=curLevel)b.classList.add('filled');else b.classList.remove('filled');}document.getElementById('lvlTxt').textContent='LEVEL '+(curLevel+1);}
@@ -60,11 +60,8 @@ function resetLevel(){
   spawnX=player.x; spawnY=player.y;
   traps=[]; let posList=LEVEL_TRAPS[curLevel]||[];
   for(let p of posList){traps.push({x:W*p,w:W*0.08,sinking:false,sunk:0,triggered:false});}
-  // ✅ LEVEL 3 - හිඩැස දෙගුණයක් ලොකුයි + Door එකට ළං වෙලා! Photo එකේ වගේ!
-  // කලින්: gapW = 10%, gapX = 45% (මැද, පොඩියි)
-  // දැන්: gapW = 20% (දෙගුණයක්!), gapX = 62% (Door එක ළඟ!)
-  // හිඩැසේ දකුණු කෙළවර 82% - Door එක 92% ළඟමයි!
-  gapW=W*0.20; gapX=W*0.62; gapShifted=false;
+  // ✅ LEVEL 3 - හිඩැස මුලින් Door එක ළඟ (62%), ඊට පස්සෙ හරියට එනකන් වමට යවනවා (38% වෙනකන්)!
+  gapW=W*0.20; gapX=W*0.62; gapTarget=W*0.38; gapMoving=false;
   updateLevelBoxes();
 }
 function goToMap(){playing=false;document.getElementById('mapScreen').style.display='block';canvas.style.display='none';document.getElementById('hud').style.display='none';document.getElementById('deathBadge').style.display='none';document.getElementById('controls').style.display='none';document.getElementById('backBtn').style.display='none';}
@@ -110,12 +107,20 @@ if(liftMode){
   return;
 }
 if(!playing||player.dead)return;
-let speed=W*0.0055;
+// ✅ Player Speed එක ටිකක් වැඩි කරලා! කලින් 0.0055 -> දැන් 0.0075!
+let speed=W*0.0075;
 player.vx=0;if(keys['a']||keys['arrowleft']){player.vx=-speed;player.walk++;}if(keys['d']||keys['arrowright']){player.vx=speed;player.walk++;}
 if((keys['w']||keys['arrowup']||keys[' '])&&player.ground){player.vy=-H*0.021;player.ground=false;}
 player.vy+=H*0.0011;player.x+=player.vx;player.y+=player.vy;player.ground=false;
-// ✅ LEVEL 3 - මැදට ගියාපුවම එක පාරටම වමට! එක පාරයි!
-if(curLevel==2 && !gapShifted && player.x > W*0.38){gapShifted=true;gapX -= W*0.09;}
+// ✅ LEVEL 3 - හිඩැස හිතන්නෙ නැති විදියට වමට යවනවා!
+// Player ටිකක් ඇවිදගෙන යද්දිම හිඩැස හෙමින් වමට එන්න පටන් ගන්නවා, හරියට එනකන් යවනවා!
+if(curLevel==2){
+  if(!gapMoving && player.x > W*0.15){gapMoving=true;}
+  if(gapMoving && gapX > gapTarget){
+    gapX -= W*0.0022; // හෙමින් වමට! එක පාරට නෙවෙයි, Player ට හිතෙන්නෙත් නැති විදියට!
+    if(gapX < gapTarget) gapX = gapTarget;
+  }
+}
 for(let t of traps){
   if(!t.triggered && player.x > t.x - 50){t.triggered=true;t.sinking=true;}
   if(t.sinking && t.sunk < H*0.20){t.sunk += H*0.009;}
